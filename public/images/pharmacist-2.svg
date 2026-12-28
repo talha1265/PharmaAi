@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" fill="none">
+  <rect width="240" height="280" rx="16" fill="#F0FDF4"/>
+  <rect x="0" y="210" width="240" height="70" fill="#0F766E"/>
+  <path d="M68 98c0-32 22-56 52-56s52 24 52 56v42H68V98z" fill="#1E293B"/>
+  <circle cx="120" cy="98" r="42" fill="#FED7AA"/>
+  <path d="M78 88c14-20 34-28 42-28 16 0 32 10 42 28-14-8-28-12-42-12s-28 4-42 12z" fill="#1E293B"/>
+  <circle cx="106" cy="98" r="4" fill="#0F172A"/>
+  <circle cx="134" cy="98" r="4" fill="#0F172A"/>
+  <path d="M109 116c6 5 16 5 22 0" stroke="#9A3412" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M52 240c6-44 32-68 68-68s62 24 68 68H52z" fill="#FFFFFF"/>
+  <path d="M98 172l22 36 22-36" stroke="#0F766E" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="136" y="196" width="30" height="18" rx="3" fill="#0F766E"/>
+  <path d="M151 200v10M146 205h10" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+  <text x="120" y="254" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">UPPC REGISTERED</text>
+</svg>
