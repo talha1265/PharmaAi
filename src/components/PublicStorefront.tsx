@@ -149,6 +149,9 @@ export function PublicStorefront({
     store.storeType === "hospital" || store.showWholesalePricing;
 
   const mapsUrl = useMemo(() => {
+    if (store.mapDirectionsUrl && store.mapDirectionsUrl.trim()) {
+      return store.mapDirectionsUrl.trim();
+    }
     const addr = `${store.storeName}, ${store.addressLine1}, ${store.city}, ${store.district}, ${store.state} ${store.pincode}`;
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
   }, [store]);
@@ -261,6 +264,12 @@ export function PublicStorefront({
       activeRoute="home"
       initialBaseUrl={baseUrl}
     >
+      {store.emergencyNotice && store.emergencyNotice.trim() && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-900 sm:px-6">
+          {store.emergencyNotice.trim()}
+        </div>
+      )}
+
       {/* Storefront Banner + Curved White Arch (Preserved Hero) */}
       <div className="relative w-full overflow-hidden bg-[#dce8ff]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -302,8 +311,16 @@ export function PublicStorefront({
           </p>
 
           <h1 className="mt-3 text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-[#081d48] sm:text-6xl lg:text-[68px]">
-            <span>{t.heroLine1}</span>
-            <em className="block not-italic text-[#104edf]">{t.heroLine2}</em>
+            <span>
+              {lang === "en" && store.heroTitle?.trim()
+                ? store.heroTitle.trim()
+                : t.heroLine1}
+            </span>
+            <em className="block not-italic text-[#104edf]">
+              {lang === "en" && store.heroHighlight?.trim()
+                ? store.heroHighlight.trim()
+                : t.heroLine2}
+            </em>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#506080] sm:text-base">
@@ -316,6 +333,11 @@ export function PublicStorefront({
             {store.addressLine2 ? `, ${store.addressLine2}` : ""}, {store.city},{" "}
             {store.district} ({store.pincode})
           </p>
+          {store.aboutText && store.aboutText.trim() && (
+            <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#506080] sm:text-sm">
+              {store.aboutText.trim()}
+            </p>
+          )}
 
           {/* Direct Stock Search Bar -> /stock?q=... */}
           <form

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Save,
   Loader2,
@@ -9,13 +9,20 @@ import {
   Upload,
   RotateCcw,
   Image as ImageIcon,
+  Store as StoreIcon,
+  MapPin,
+  ShieldCheck,
+  UserCog,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
+import type { AdminSessionPayload } from "@/lib/auth";
 import { useToast } from "@/components/ui/ToastProvider";
 
 interface StoreSettingsManagerProps {
   store: Store;
+  admin: AdminSessionPayload;
   onRefresh: () => void;
+  onAdminUpdated?: (nextAdmin: AdminSessionPayload) => void;
 }
 
 function getPasswordStrength(pw: string): {
@@ -35,12 +42,8 @@ function getPasswordStrength(pw: string): {
   return { label: "Strong", pct: 100, color: "bg-emerald-600" };
 }
 
-export function StoreSettingsManager({
-  store,
-  onRefresh,
-}: StoreSettingsManagerProps) {
-  const toast = useToast();
-  const [form, setForm] = useState({
+function buildFormFromStore(store: Store) {
+  return {
     storeName: store.storeName,
     storeNameHi: store.storeNameHi ?? "",
     proprietorName: store.proprietorName,
@@ -54,6 +57,7 @@ export function StoreSettingsManager({
     state: store.state,
     pincode: store.pincode,
     phone: store.phone,
+    whatsappNumber: store.whatsappNumber ?? "",
     email: store.email ?? "",
     openingHours: store.openingHours,
     fsdaCircularRef: store.fsdaCircularRef,
@@ -61,18 +65,48 @@ export function StoreSettingsManager({
     gstin: store.gstin ?? "",
     publicBaseUrl: store.publicBaseUrl ?? "",
     heroImageUrl: store.heroImageUrl ?? "",
-  });
+    heroTitle: store.heroTitle ?? "",
+    heroHighlight: store.heroHighlight ?? "",
+    aboutText: store.aboutText ?? "",
+    mapDirectionsUrl: store.mapDirectionsUrl ?? "",
+    emergencyNotice: store.emergencyNotice ?? "",
+  };
+}
 
+export function StoreSettingsManager({
+  store,
+  admin,
+  onRefresh,
+  onAdminUpdated,
+}: StoreSettingsManagerProps) {
+  const toast = useToast();
+  const [form, setForm] = useState(() => buildFormFromStore(store));
   const [saving, setSaving] = useState(false);
   const [heroUploading, setHeroUploading] = useState(false);
+  const [heroDragging, setHeroDragging] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+
+  const [adminName, setAdminName] = useState(admin.name);
+  const [adminEmail, setAdminEmail] = useState(admin.email);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwErr, setPwErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setForm(buildFormFromStore(store));
+  }, [store]);
+
+  useEffect(() => {
+    setAdminName(admin.name);
+    setAdminEmail(admin.email);
+  }, [admin.name, admin.email]);
 
   const strength = getPasswordStrength(newPassword);
 
@@ -92,8 +126,8 @@ export function StoreSettingsManager({
         setErr(data.error || "Failed to update store.");
         toast.error(data.error || "Failed to update store.");
       } else {
-        setMsg("Store profile & compliance settings saved.");
-        toast.success("Store settings updated!");
+        setMsg("All store details, address, hero content & settings published!");
+        toast.success("Store profile & settings saved!");
         onRefresh();
       }
     } catch {
@@ -118,20 +152,14 @@ export function StoreSettingsManager({
     onRefresh();
   }
 
-  async function handleHeroUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const input = e.target;
-    const file = input.files?.[0];
-    if (!file) return;
-
+  async function uploadHeroFile(file: File) {
     const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
     if (!allowed.has(file.type)) {
       toast.error("Please select a JPEG, PNG, or WebP image.");
-      input.value = "";
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Hero image must be 5 MB or smaller.");
-      input.value = "";
       return;
     }
 
@@ -157,8 +185,23 @@ export function StoreSettingsManager({
       );
     } finally {
       setHeroUploading(false);
-      input.value = "";
     }
+  }
+
+  async function handleHeroInputChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    await uploadHeroFile(file);
+    input.value = "";
+  }
+
+  async function handleHeroDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setHeroDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await uploadHeroFile(file);
   }
 
   async function handleResetHero() {
@@ -174,6 +217,34 @@ export function StoreSettingsManager({
       );
     } finally {
       setHeroUploading(false);
+    }
+  }
+
+  async function handleUpdateAdminProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setProfileSaving(true);
+    setProfileMsg(null);
+    setProfileErr(null);
+    try {
+      const res = await fetch("/api/admin/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: adminName, email: adminEmail }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProfileErr(data.error || "Failed to update admin profile.");
+        toast.error(data.error || "Failed to update admin profile.");
+      } else {
+        setProfileMsg("Admin name & login email updated.");
+        toast.success("Admin profile updated!");
+        if (data.admin) onAdminUpdated?.(data.admin);
+        onRefresh();
+      }
+    } catch {
+      setProfileErr("Network error updating admin profile.");
+    } finally {
+      setProfileSaving(false);
     }
   }
 
@@ -213,398 +284,603 @@ export function StoreSettingsManager({
 
   return (
     <div className="space-y-6">
-      {/* Public Storefront Hero Banner Upload */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <form onSubmit={handleSaveStore} className="space-y-6">
+        {/* Sticky Save Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <ImageIcon className="h-4 w-4 text-[#104edf]" />
-              Public Storefront Hero Banner Image
+            <h2 className="text-base font-extrabold text-[#081d48]">
+              Store Profile, Hero Studio &amp; Compliance Settings
             </h2>
-            <p className="text-xs text-slate-500">
-              Upload a real storefront photo (JPEG, PNG, or WebP, max 5 MB).
-              Recommended wide landscape aspect ratio (~1440×420 px).
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#104edf] px-3.5 py-2 text-xs font-semibold text-white transition hover:brightness-95">
-              {heroUploading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Upload className="h-3.5 w-3.5" />
-              )}
-              {heroUploading ? "Uploading..." : "Upload Hero Image"}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={heroUploading}
-                onChange={handleHeroUpload}
-                className="hidden"
-              />
-            </label>
-
-            {isCustomHero && (
-              <button
-                type="button"
-                disabled={heroUploading}
-                onClick={handleResetHero}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset to Default
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-[#dce8ff]">
-          <div className="relative w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              key={activeHeroPreview}
-              src={activeHeroPreview}
-              alt="Storefront hero banner preview"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (!img.dataset.fallbackApplied) {
-                  img.dataset.fallbackApplied = "1";
-                  img.src = "/images/pharmacy-storefront.svg";
-                }
-              }}
-              className="block h-36 w-full object-cover object-center sm:h-48"
-            />
-            <svg
-              viewBox="0 0 1000 50"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-px left-0 h-5 w-full sm:h-7"
-            >
-              <path fill="#ffffff" d="M0 0Q500 96 1000 0V50H0Z" />
-            </svg>
-          </div>
-          <div className="bg-white px-4 py-2 text-center text-[11px] font-medium text-slate-500">
-            Live public hero arch preview ·{" "}
-            <span className="font-mono text-slate-700">
-              {isCustomHero ? form.heroImageUrl : "Default illustration"}
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-3">
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Hero Image URL (auto-filled on upload, or paste a custom URL)
-          </label>
-          <input
-            value={form.heroImageUrl}
-            onChange={(e) =>
-              setForm({ ...form, heroImageUrl: e.target.value })
-            }
-            placeholder="/images/pharmacy-storefront.svg"
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
-          />
-          <p className="mt-1 text-[11px] text-slate-400">
-            Uploading publishes immediately. If you paste a URL manually, click{" "}
-            <strong>Save Store Details</strong> below.
-          </p>
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleSaveStore}
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Store Profile &amp; FSDA Compliance Settings
-            </h2>
-            <p className="text-xs text-slate-500">
-              Keep your firm name, premises address, and licensing jurisdiction
-              accurate for inspections.
+            <p className="text-xs text-[#506080]">
+              Edit your shop name, proprietor, full address, Google Maps pin,
+              hero photo, headline, and contact details live.
             </p>
           </div>
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:brightness-95 disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            Save Store Details
+            Save All Store Changes
           </button>
         </div>
 
         {err && (
-          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-800">
             {err}
           </div>
         )}
         {msg && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
-            <CheckCircle2 className="h-4 w-4" />
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
             {msg}
           </div>
         )}
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Legal / Trade Name (English) *
-            </label>
-            <input
-              required
-              value={form.storeName}
-              onChange={(e) => setForm({ ...form, storeName: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-            />
+        {/* Section 1: Hero Banner & Headline Studio */}
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h3 className="flex items-center gap-2 text-sm font-bold text-[#081d48]">
+                <ImageIcon className="h-4 w-4 text-[#104edf]" />
+                1. Hero Banner Image &amp; Headline Studio
+              </h3>
+              <p className="text-xs text-[#506080]">
+                Drag &amp; drop a storefront photo (JPEG, PNG, WebP, max 5 MB)
+                or customize the hero headline and notice banner.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95">
+                {heroUploading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Upload className="h-3.5 w-3.5" />
+                )}
+                {heroUploading ? "Uploading..." : "Upload Hero Image"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={heroUploading}
+                  onChange={handleHeroInputChange}
+                  className="hidden"
+                />
+              </label>
+
+              {isCustomHero && (
+                <button
+                  type="button"
+                  disabled={heroUploading}
+                  onClick={handleResetHero}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#081d48] hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset Default
+                </button>
+              )}
+            </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Store Name in Hindi (Optional)
-            </label>
-            <input
-              value={form.storeNameHi}
-              onChange={(e) =>
-                setForm({ ...form, storeNameHi: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
-            />
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setHeroDragging(true);
+            }}
+            onDragLeave={() => setHeroDragging(false)}
+            onDrop={handleHeroDrop}
+            className={`mt-4 overflow-hidden rounded-2xl border-2 transition ${
+              heroDragging
+                ? "border-dashed border-[#104edf] bg-[#eef4ff]"
+                : "border-slate-200 bg-[#dce8ff]"
+            }`}
+          >
+            <div className="relative w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                key={activeHeroPreview}
+                src={activeHeroPreview}
+                alt="Storefront hero banner preview"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = "1";
+                    img.src = "/images/pharmacy-storefront.svg";
+                  }
+                }}
+                className="block h-40 w-full object-cover object-center sm:h-52"
+              />
+              <svg
+                viewBox="0 0 1000 50"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px left-0 h-5 w-full sm:h-7"
+              >
+                <path fill="#ffffff" d="M0 0Q500 96 1000 0V50H0Z" />
+              </svg>
+            </div>
+            <div className="bg-white px-4 pb-4 pt-2 text-center">
+              <p className="text-lg font-extrabold leading-tight text-[#081d48] sm:text-xl">
+                {form.heroTitle.trim() || "Your Neighbourhood"}{" "}
+                <span className="text-[#104edf]">
+                  {form.heroHighlight.trim() || "pharmacy"}
+                </span>
+              </p>
+              <p className="mt-1 text-[11px] font-medium text-[#506080]">
+                {form.storeName} · Drop an image above to replace instantly
+              </p>
+            </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Proprietor / License Holder Name *
-            </label>
-            <input
-              required
-              value={form.proprietorName}
-              onChange={(e) =>
-                setForm({ ...form, proprietorName: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Constitution
-            </label>
-            <select
-              value={form.constitution}
-              onChange={(e) =>
-                setForm({ ...form, constitution: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            >
-              <option value="Sole Proprietorship">Sole Proprietorship</option>
-              <option value="Partnership">Partnership</option>
-              <option value="Private Limited">Private Limited</option>
-              <option value="LLP">LLP</option>
-              <option value="Hospital / Trust">Hospital / Trust</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Store Type (FSDA Category)
-            </label>
-            <select
-              value={form.storeType}
-              onChange={(e) => setForm({ ...form, storeType: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            >
-              <option value="retail">Retail Medical Store</option>
-              <option value="hospital">
-                Hospital / In-Patient Pharmacy (Shows PTR &amp; PTC)
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              GSTIN (Optional)
-            </label>
-            <input
-              value={form.gstin}
-              onChange={(e) => setForm({ ...form, gstin: e.target.value })}
-              placeholder="09AABCS1429B1Z7"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Hero Image URL (auto-filled on upload, or paste custom URL)
+              </label>
               <input
-                type="checkbox"
-                checked={form.showWholesalePricing}
+                value={form.heroImageUrl}
                 onChange={(e) =>
-                  setForm({ ...form, showWholesalePricing: e.target.checked })
+                  setForm({ ...form, heroImageUrl: e.target.value })
                 }
-              />
-              Also display PTR &amp; PTC wholesale pricing columns on the public
-              retail stock register
-            </label>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Address Line 1 *
-            </label>
-            <input
-              required
-              value={form.addressLine1}
-              onChange={(e) =>
-                setForm({ ...form, addressLine1: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Address Line 2 / Landmark
-            </label>
-            <input
-              value={form.addressLine2}
-              onChange={(e) =>
-                setForm({ ...form, addressLine2: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              City *
-            </label>
-            <input
-              required
-              value={form.city}
-              onChange={(e) => setForm({ ...form, city: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                UP District *
-              </label>
-              <input
-                required
-                value={form.district}
-                onChange={(e) => setForm({ ...form, district: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                placeholder="/images/pharmacy-storefront.svg"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-[#081d48] focus:border-[#104edf] focus:outline-none"
               />
             </div>
+
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                PIN Code *
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Hero Headline Line 1 (Optional Override)
               </label>
               <input
-                required
-                value={form.pincode}
-                onChange={(e) => setForm({ ...form, pincode: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm"
+                value={form.heroTitle}
+                onChange={(e) =>
+                  setForm({ ...form, heroTitle: e.target.value })
+                }
+                placeholder="Default: Your Neighbourhood"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Hero Highlight Word Line 2 (Optional Override)
+              </label>
+              <input
+                value={form.heroHighlight}
+                onChange={(e) =>
+                  setForm({ ...form, heroHighlight: e.target.value })
+                }
+                placeholder="Default: pharmacy"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Store Tagline / About Pharmacy
+              </label>
+              <textarea
+                rows={2}
+                value={form.aboutText}
+                onChange={(e) =>
+                  setForm({ ...form, aboutText: e.target.value })
+                }
+                placeholder="e.g. Licensed UP FSDA retail pharmacy committed to authentic medicines and transparent stock."
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Store Announcement / Holiday Notice (Optional — shown as top alert when filled)
+              </label>
+              <input
+                value={form.emergencyNotice}
+                onChange={(e) =>
+                  setForm({ ...form, emergencyNotice: e.target.value })
+                }
+                placeholder="e.g. Open 24 Hours for Emergency Counter Pickup · Cold-chain Insulin available"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
               />
             </div>
           </div>
+        </section>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Phone Helpline *
-            </label>
-            <input
-              required
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
+        {/* Section 2: Shop Identity & Proprietor */}
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+          <h3 className="flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-[#081d48]">
+            <StoreIcon className="h-4 w-4 text-[#104edf]" />
+            2. Shop Name, Owner &amp; License Classification
+          </h3>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Shop / Trade Name (English) *
+              </label>
+              <input
+                required
+                value={form.storeName}
+                onChange={(e) =>
+                  setForm({ ...form, storeName: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Shop Name in Hindi (Optional)
+              </label>
+              <input
+                value={form.storeNameHi}
+                onChange={(e) =>
+                  setForm({ ...form, storeNameHi: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Proprietor / License Holder Name *
+              </label>
+              <input
+                required
+                value={form.proprietorName}
+                onChange={(e) =>
+                  setForm({ ...form, proprietorName: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Constitution
+              </label>
+              <select
+                value={form.constitution}
+                onChange={(e) =>
+                  setForm({ ...form, constitution: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              >
+                <option value="Sole Proprietorship">Sole Proprietorship</option>
+                <option value="Partnership">Partnership</option>
+                <option value="Private Limited">Private Limited</option>
+                <option value="LLP">LLP</option>
+                <option value="Hospital / Trust">Hospital / Trust</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Store Type (FSDA Category)
+              </label>
+              <select
+                value={form.storeType}
+                onChange={(e) =>
+                  setForm({ ...form, storeType: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              >
+                <option value="retail">Retail Medical Store</option>
+                <option value="hospital">
+                  Hospital / In-Patient Pharmacy (Shows PTR &amp; PTC)
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                GSTIN (Optional)
+              </label>
+              <input
+                value={form.gstin}
+                onChange={(e) => setForm({ ...form, gstin: e.target.value })}
+                placeholder="09AABCS1429B1Z7"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#f8faff] px-3.5 py-2.5 text-xs font-medium text-[#081d48]">
+                <input
+                  type="checkbox"
+                  checked={form.showWholesalePricing}
+                  onChange={(e) =>
+                    setForm({ ...form, showWholesalePricing: e.target.checked })
+                  }
+                />
+                Also display PTR &amp; PTC wholesale pricing columns on the public
+                retail stock register
+              </label>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Premises Address, Map Pin & Contact */}
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+          <h3 className="flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-bold text-[#081d48]">
+            <MapPin className="h-4 w-4 text-[#104edf]" />
+            3. Premises Address, Google Map Pin &amp; Contact Details
+          </h3>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Address Line 1 *
+              </label>
+              <input
+                required
+                value={form.addressLine1}
+                onChange={(e) =>
+                  setForm({ ...form, addressLine1: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Address Line 2 / Landmark
+              </label>
+              <input
+                value={form.addressLine2}
+                onChange={(e) =>
+                  setForm({ ...form, addressLine2: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                City *
+              </label>
+              <input
+                required
+                value={form.city}
+                onChange={(e) => setForm({ ...form, city: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                  District *
+                </label>
+                <input
+                  required
+                  value={form.district}
+                  onChange={(e) =>
+                    setForm({ ...form, district: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                  State *
+                </label>
+                <input
+                  required
+                  value={form.state}
+                  onChange={(e) => setForm({ ...form, state: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                  PIN Code *
+                </label>
+                <input
+                  required
+                  value={form.pincode}
+                  onChange={(e) =>
+                    setForm({ ...form, pincode: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-sm focus:border-[#104edf] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Phone Helpline *
+              </label>
+              <input
+                required
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                WhatsApp Number (Optional)
+              </label>
+              <input
+                value={form.whatsappNumber}
+                onChange={(e) =>
+                  setForm({ ...form, whatsappNumber: e.target.value })
+                }
+                placeholder="+91 98390 44210"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Compliance Email (Optional)
+              </label>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Opening Hours
+              </label>
+              <input
+                value={form.openingHours}
+                onChange={(e) =>
+                  setForm({ ...form, openingHours: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Exact Google Maps Pin / Directions URL (Optional Override)
+              </label>
+              <input
+                value={form.mapDirectionsUrl}
+                onChange={(e) =>
+                  setForm({ ...form, mapDirectionsUrl: e.target.value })
+                }
+                placeholder="e.g. https://maps.app.goo.gl/... (leave blank to auto-locate from store address)"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Section 4: UP FSDA Jurisdiction & Domain QR */}
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#081d48]">
+              <ShieldCheck className="h-4 w-4 text-[#104edf]" />
+              4. FSDA Circular Reference &amp; Domain QR Setting
+            </h3>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-1.5 text-xs font-semibold text-white hover:brightness-95 disabled:opacity-60"
+            >
+              {saving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )}
+              Save All Store Changes
+            </button>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Compliance Email (Optional)
-            </label>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                FSDA Circular Reference
+              </label>
+              <input
+                value={form.fsdaCircularRef}
+                onChange={(e) =>
+                  setForm({ ...form, fsdaCircularRef: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Opening Hours
-            </label>
-            <input
-              value={form.openingHours}
-              onChange={(e) =>
-                setForm({ ...form, openingHours: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
-          </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Jurisdiction / FSDA Division
+              </label>
+              <input
+                value={form.fsdaDivision}
+                onChange={(e) =>
+                  setForm({ ...form, fsdaDivision: e.target.value })
+                }
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              />
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              FSDA Circular Reference
-            </label>
-            <input
-              value={form.fsdaCircularRef}
-              onChange={(e) =>
-                setForm({ ...form, fsdaCircularRef: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs"
-            />
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+                Public Portal Base Domain (Optional Override for Counter QR)
+              </label>
+              <input
+                value={form.publicBaseUrl}
+                onChange={(e) =>
+                  setForm({ ...form, publicBaseUrl: e.target.value })
+                }
+                placeholder="Leave blank to auto-detect live domain (recommended)"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs focus:border-[#104edf] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-[#506080]">
+                When blank, QR codes automatically update whenever your site
+                domain changes.
+              </p>
+            </div>
           </div>
+        </section>
+      </form>
 
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Jurisdiction / FSDA Division
-            </label>
-            <input
-              value={form.fsdaDivision}
-              onChange={(e) =>
-                setForm({ ...form, fsdaDivision: e.target.value })
-              }
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-            />
+      {/* Section 5: Admin Account Profile (Name & Email) */}
+      <form
+        onSubmit={handleUpdateAdminProfile}
+        className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
+      >
+        <h3 className="flex items-center gap-2 text-sm font-bold text-[#081d48]">
+          <UserCog className="h-4 w-4 text-[#104edf]" />
+          5. Admin Account Name &amp; Email
+        </h3>
+        {profileErr && (
+          <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            {profileErr}
           </div>
-
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Public Portal Base Domain (Optional Override for Counter QR)
-            </label>
-            <input
-              value={form.publicBaseUrl}
-              onChange={(e) =>
-                setForm({ ...form, publicBaseUrl: e.target.value })
-              }
-              placeholder="Leave blank to auto-detect live domain (recommended)"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs focus:border-[#104edf] focus:outline-none"
-            />
-            <p className="mt-1 text-[11px] text-[#506080]">
-              When blank, QR codes automatically update whenever your site
-              domain changes.
-            </p>
+        )}
+        {profileMsg && (
+          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+            {profileMsg}
           </div>
+        )}
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <input
+            type="text"
+            required
+            value={adminName}
+            onChange={(e) => setAdminName(e.target.value)}
+            placeholder="Admin Display Name"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+          />
+          <input
+            type="email"
+            required
+            value={adminEmail}
+            onChange={(e) => setAdminEmail(e.target.value)}
+            placeholder="Admin Login Email"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={profileSaving}
+            className="h-[38px] rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95 disabled:opacity-60"
+          >
+            {profileSaving ? "Saving..." : "Update Admin Profile"}
+          </button>
         </div>
       </form>
 
-      {/* Change Admin Password */}
+      {/* Section 6: Change Admin Password */}
       <form
         onSubmit={handleChangePassword}
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
       >
-        <h3 className="flex items-center gap-2 text-base font-bold text-[#081d48]">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-[#081d48]">
           <KeyRound className="h-4 w-4 text-[#104edf]" />
-          Admin Security &amp; Password
+          6. Admin Security &amp; Password
         </h3>
         {pwErr && (
           <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
@@ -623,7 +899,7 @@ export function StoreSettingsManager({
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Current Password"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
           />
           <div>
             <input
@@ -633,7 +909,7 @@ export function StoreSettingsManager({
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="New Password (min 8 chars)"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
             />
             {newPassword && (
               <div className="mt-1.5 flex items-center gap-2">

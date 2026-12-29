@@ -10,6 +10,7 @@ import {
   MapPin,
   Navigation,
   Phone,
+  MessageCircle,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
 import { useToast } from "./ui/ToastProvider";
@@ -90,6 +91,11 @@ export function StoreLocationMapSection({
               <h3 className="mt-2 text-lg font-extrabold text-[#081d48]">
                 {store.storeName}
               </h3>
+              {store.aboutText && store.aboutText.trim() && (
+                <p className="mt-1 text-xs leading-relaxed text-[#506080]">
+                  {store.aboutText.trim()}
+                </p>
+              )}
             </div>
 
             <div className="rounded-xl border border-slate-200/80 bg-[#f8faff] p-4 text-xs">
@@ -133,6 +139,19 @@ export function StoreLocationMapSection({
                   {store.phone}
                 </a>
               </div>
+              {store.whatsappNumber && store.whatsappNumber.trim() && (
+                <div className="flex items-center gap-2.5">
+                  <MessageCircle className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <a
+                    href={`https://wa.me/${store.whatsappNumber.replace(/\D+/g, "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-[#081d48] hover:text-emerald-700"
+                  >
+                    WhatsApp: {store.whatsappNumber.trim()}
+                  </a>
+                </div>
+              )}
               {store.email && (
                 <div className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 shrink-0 text-[#104edf]" />

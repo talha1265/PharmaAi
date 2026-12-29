@@ -73,6 +73,7 @@ export function AdminDashboard({
   const router = useRouter();
   const toast = useToast();
   const [tab, setTab] = useState<TabId>("overview");
+  const [adminState, setAdminState] = useState<AdminSessionPayload>(admin);
   const [store, setStore] = useState(initialStore);
   const [licenses, setLicenses] = useState(initialLicenses);
   const [pharmacists, setPharmacists] = useState(initialPharmacists);
@@ -195,7 +196,7 @@ export function AdminDashboard({
     },
     {
       id: "settings",
-      label: "Settings",
+      label: "Store & Hero",
       icon: <Settings className="h-4 w-4" />,
     },
   ];
@@ -230,7 +231,7 @@ export function AdminDashboard({
                 </span>
               </div>
               <p className="truncate text-xs text-[#506080]">
-                {admin.name} · {admin.email}
+                {adminState.name} · {adminState.email}
               </p>
             </div>
           </div>
@@ -302,6 +303,14 @@ export function AdminDashboard({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTab("settings")}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf]"
+                >
+                  <Settings className="h-3.5 w-3.5 text-[#104edf]" />
+                  Edit Store &amp; Hero
+                </button>
                 <button
                   type="button"
                   onClick={() => jumpToMedicines("all", true)}
@@ -523,7 +532,12 @@ export function AdminDashboard({
           />
         )}
         {tab === "settings" && (
-          <StoreSettingsManager store={store} onRefresh={refreshAll} />
+          <StoreSettingsManager
+            store={store}
+            admin={adminState}
+            onRefresh={refreshAll}
+            onAdminUpdated={(next) => setAdminState(next)}
+          />
         )}
       </main>
 

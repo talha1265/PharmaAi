@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { getDb, isDatabaseConfigured } from "@/db";
 import {
   drugLicenses,
@@ -24,6 +24,22 @@ export interface PublicPortalData {
   auditLogs: StockAuditLog[];
 }
 
+export async function ensureStoreExtendedColumns() {
+  const db = getDb();
+  const statements = [
+    sql`ALTER TABLE stores ADD COLUMN IF NOT EXISTS hero_image_url text DEFAULT ''`,
+    sql`ALTER TABLE stores ADD COLUMN IF NOT EXISTS hero_title text DEFAULT ''`,
+    sql`ALTER TABLE stores ADD COLUMN IF NOT EXISTS hero_highlight text DEFAULT ''`,
+    sql`ALTER TABLE stores ADD COLUMN IF NOT EXISTS about_text text DEFAULT ''`,
+    sql`ALTER TABLE stores ADD COLUMN IF NOT EXISTS whatsapp_number text DEFAULT ''`,
+    sql`ALTER TABLE stores ADD COLUMN IF NOT EXISTS map_directions_url text DEFAULT ''`,
+    sql`ALTER TABLE stores ADD COLUMN IF NOT EXISTS emergency_notice text DEFAULT ''`,
+  ];
+  for (const stmt of statements) {
+    await db.execute(stmt);
+  }
+}
+
 export async function getPublicPortalData(): Promise<PublicPortalData> {
   if (!isDatabaseConfigured()) {
     return {
@@ -39,7 +55,19 @@ export async function getPublicPortalData(): Promise<PublicPortalData> {
 
   try {
     const db = getDb();
-    const [store] = await db.select().from(stores).limit(1);
+    let store: Store | undefined;
+    try {
+      [store] = await db.select().from(stores).limit(1);
+    } catch (selectErr) {
+      const msg =
+        selectErr instanceof Error ? selectErr.message.toLowerCase() : "";
+      if (msg.includes("does not exist") || msg.includes("column")) {
+        await ensureStoreExtendedColumns();
+        [store] = await db.select().from(stores).limit(1);
+      } else {
+        throw selectErr;
+      }
+    }
 
     if (!store) {
       return {

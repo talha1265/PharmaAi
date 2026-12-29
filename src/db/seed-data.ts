@@ -20,6 +20,13 @@ export const DEFAULT_STORE = {
   gstin: "09AABCS1429B1Z7",
   publicBaseUrl: "",
   heroImageUrl: "/images/pharmacy-storefront.svg",
+  heroTitle: "",
+  heroHighlight: "",
+  aboutText:
+    "Licensed UP FSDA retail pharmacy committed to authentic medicines, qualified pharmacist supervision, and transparent stock disclosures.",
+  whatsappNumber: "+91 98390 44210",
+  mapDirectionsUrl: "",
+  emergencyNotice: "",
 };
 
 export const DEFAULT_LICENSES = [

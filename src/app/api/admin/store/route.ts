@@ -69,6 +69,14 @@ export async function PATCH(req: NextRequest) {
     return jsonError("Hero banner must be an image (JPEG, PNG, WebP, or SVG).", 400);
   }
 
+  const rawMapDirectionsUrl = str("mapDirectionsUrl", store.mapDirectionsUrl ?? "");
+  if (rawMapDirectionsUrl && !/^https?:\/\//i.test(rawMapDirectionsUrl)) {
+    return jsonError(
+      "Google Maps Directions URL must start with http:// or https://.",
+      400
+    );
+  }
+
   const db = getDb();
   const [updated] = await db
     .update(stores)
@@ -89,6 +97,7 @@ export async function PATCH(req: NextRequest) {
       state: str("state", store.state),
       pincode,
       phone,
+      whatsappNumber: str("whatsappNumber", store.whatsappNumber ?? ""),
       email: str("email", store.email ?? ""),
       openingHours: str("openingHours", store.openingHours),
       fsdaCircularRef: str("fsdaCircularRef", store.fsdaCircularRef),
@@ -98,6 +107,11 @@ export async function PATCH(req: NextRequest) {
         str("publicBaseUrl", store.publicBaseUrl ?? "")
       ),
       heroImageUrl: rawHeroImageUrl,
+      heroTitle: str("heroTitle", store.heroTitle ?? ""),
+      heroHighlight: str("heroHighlight", store.heroHighlight ?? ""),
+      aboutText: str("aboutText", store.aboutText ?? ""),
+      mapDirectionsUrl: rawMapDirectionsUrl,
+      emergencyNotice: str("emergencyNotice", store.emergencyNotice ?? ""),
       updatedAt: new Date(),
     })
     .where(eq(stores.id, store.id))
