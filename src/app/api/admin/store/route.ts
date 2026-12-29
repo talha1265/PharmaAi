@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { stockAuditLogs, stores } from "@/db/schema";
 import { getPrimaryStore, jsonError, requireAdminApi } from "@/lib/api-helpers";
+import { normalizePortalBaseUrl } from "@/lib/portal-url";
 
 export async function GET() {
   const auth = await requireAdminApi();
@@ -93,7 +94,9 @@ export async function PATCH(req: NextRequest) {
       fsdaCircularRef: str("fsdaCircularRef", store.fsdaCircularRef),
       fsdaDivision: str("fsdaDivision", store.fsdaDivision),
       gstin: str("gstin", store.gstin ?? ""),
-      publicBaseUrl: str("publicBaseUrl", store.publicBaseUrl ?? ""),
+      publicBaseUrl: normalizePortalBaseUrl(
+        str("publicBaseUrl", store.publicBaseUrl ?? "")
+      ),
       heroImageUrl: rawHeroImageUrl,
       updatedAt: new Date(),
     })

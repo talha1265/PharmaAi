@@ -519,6 +519,7 @@ export function AdminDashboard({
             store={store}
             licenses={licenses}
             pharmacists={pharmacists}
+            onRefresh={refreshAll}
           />
         )}
         {tab === "settings" && (

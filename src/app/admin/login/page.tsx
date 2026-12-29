@@ -79,21 +79,37 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#f8f9fb] px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#f7f8fb] px-4 py-12 text-[#081d48]">
       <div className="w-full max-w-sm space-y-6">
-        <div className="space-y-1 text-center">
-          <p className="font-mono text-xs font-medium text-slate-500">
+        <div className="space-y-2 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef4ff]">
+            <svg
+              viewBox="0 0 44 44"
+              className="h-7 w-7 text-[#104edf]"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M14 4Q14 1 17 1H27Q30 1 30 4V14H40Q43 14 43 17V27Q43 30 40 30H30V40Q30 43 27 43H17Q14 43 14 40V30H4Q1 30 1 27V17Q1 14 4 14H14Z"
+              />
+              <path
+                fill="white"
+                d="M22 30L14 22C9 16 17 11 22 17C27 11 35 16 30 22Z"
+              />
+            </svg>
+          </div>
+          <p className="font-mono text-xs font-bold text-[#104edf]">
             FSDA/OC/2026-27/3208
           </p>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-extrabold tracking-tight text-[#081d48]">
             Pharmacy Admin Sign In
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#506080]">
             Manage store licenses, pharmacists, and weekly stock
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.05)]">
           {health && !health.configured && (
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <strong>Neon DB Not Configured:</strong> Set{" "}
@@ -114,7 +130,7 @@ export default function AdminLoginPage() {
                   type="button"
                   onClick={handleSeed}
                   disabled={seeding}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-3 py-1.5 font-medium text-white hover:bg-[#166534] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-3.5 py-1.5 font-semibold text-white hover:brightness-95 disabled:opacity-60"
                 >
                   {seeding ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -147,7 +163,7 @@ export default function AdminLoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@balajimedicos.in"
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-[#143a60] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-[#081d48] focus:border-[#104edf] focus:outline-none"
                 />
               </div>
             </div>
@@ -165,7 +181,7 @@ export default function AdminLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-9 text-sm text-slate-900 focus:border-[#143a60] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-sm text-[#081d48] focus:border-[#104edf] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -185,7 +201,7 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#15803d] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#166534] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#104edf] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-60"
             >
               {loading ? (
                 <>

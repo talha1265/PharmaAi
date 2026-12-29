@@ -179,12 +179,12 @@ export function PharmacistsManager({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-[#081d48]">
             Registered Pharmacists (UP Pharmacy Council)
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#506080]">
             Photo, UPPC registration number, and duty timings are displayed
             publicly under FSDA/OC/2026-27/3208.
           </p>
@@ -192,7 +192,7 @@ export function PharmacistsManager({
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Pharmacist
@@ -203,38 +203,38 @@ export function PharmacistsManager({
         {pharmacists.map((ph) => (
           <div
             key={ph.id}
-            className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
+            className="flex flex-col gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] sm:flex-row sm:items-center"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={ph.photoUrl || "/images/pharmacist-1.svg"}
               alt={ph.fullName}
-              className="h-28 w-24 shrink-0 rounded-lg border border-slate-200 object-cover object-top"
+              className="h-28 w-24 shrink-0 rounded-xl border border-slate-200 object-cover object-top"
             />
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="truncate text-sm font-bold text-slate-900">
+                <h3 className="truncate text-sm font-bold text-[#081d48]">
                   {ph.fullName}
                 </h3>
                 <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => openEdit(ph)}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-[#eef4ff] hover:text-[#104edf]"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(ph)}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700"
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
-              <p className="text-xs text-slate-600">{ph.qualification}</p>
-              <p className="font-mono text-xs font-semibold text-[#143a60]">
+              <p className="text-xs text-[#506080]">{ph.qualification}</p>
+              <p className="font-mono text-xs font-bold text-[#104edf]">
                 {ph.uppcRegNumber}
               </p>
               <p className="text-xs text-slate-500">
@@ -259,15 +259,15 @@ export function PharmacistsManager({
                   {ph.isOnDuty ? "On-Duty" : "Off-Duty"}
                 </button>
                 {ph.isPrimary ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800">
-                    <Star className="h-3 w-3 fill-teal-600 text-teal-600" />
+                  <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#104edf]">
+                    <Star className="h-3 w-3 fill-[#104edf] text-[#104edf]" />
                     Primary In-Charge
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => makePrimary(ph)}
-                    className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 hover:border-teal-300 hover:text-teal-800"
+                    className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#506080] hover:border-[#104edf] hover:text-[#104edf]"
                   >
                     Set Primary
                   </button>
@@ -405,7 +405,7 @@ export function PharmacistsManager({
                     alt="Preview"
                     className="h-14 w-12 rounded-lg border border-slate-200 object-cover"
                   />
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-[#eef4ff] px-3.5 py-2 text-xs font-semibold text-[#104edf] hover:bg-blue-100">
                     <Upload className="h-3.5 w-3.5" />
                     {uploading ? "Uploading..." : "Upload Photo"}
                     <input
@@ -460,7 +460,7 @@ export function PharmacistsManager({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-5 py-2 text-xs font-semibold text-white hover:brightness-95 disabled:opacity-60"
                 >
                   {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {editing ? "Save Pharmacist" : "Add Pharmacist"}

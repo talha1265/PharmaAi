@@ -23,6 +23,11 @@ import {
 } from "../src/lib/import-parser";
 import { checkRateLimit, resetRateLimit } from "../src/lib/rate-limit";
 import { isPdfDocumentUrl } from "../src/components/DocumentPreviewModal";
+import {
+  buildPortalTargetUrl,
+  normalizePortalBaseUrl,
+  resolveServerBaseUrl,
+} from "../src/lib/portal-url";
 import type { DrugLicense, Pharmacist, Store } from "../src/db/schema";
 
 test("password hashing and verification works securely", () => {
@@ -262,4 +267,28 @@ test("CSV parser normalizes diverse drug schedules across license categories", (
   assert.equal(parsed[0].scheduleType, "Schedule C/C1");
   assert.equal(parsed[1].scheduleType, "Homoeopathic");
   assert.equal(parsed[2].scheduleType, "Schedule X");
+});
+
+test("domain-aware QR URL helpers normalize and resolve dynamically", () => {
+  assert.equal(normalizePortalBaseUrl("balajimedicos.in/"), "https://balajimedicos.in");
+  assert.equal(normalizePortalBaseUrl("localhost:3000/"), "http://localhost:3000");
+  assert.equal(normalizePortalBaseUrl("https://myshop.org///"), "https://myshop.org");
+  assert.equal(normalizePortalBaseUrl(""), "");
+
+  assert.equal(
+    resolveServerBaseUrl("", "newdomain.in", "https"),
+    "https://newdomain.in"
+  );
+  assert.equal(
+    resolveServerBaseUrl("custom.in/", "ignored.in", "https"),
+    "https://custom.in"
+  );
+  assert.equal(
+    buildPortalTargetUrl("https://newdomain.in", "/licenses"),
+    "https://newdomain.in/licenses"
+  );
+  assert.equal(
+    buildPortalTargetUrl("https://newdomain.in", "/"),
+    "https://newdomain.in"
+  );
 });

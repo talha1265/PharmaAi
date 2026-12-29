@@ -1,11 +1,11 @@
-import { getPublicPortalData } from "@/lib/store-data";
+import { getPortalPageContext } from "@/lib/portal-server";
 import { PublicStorefront } from "@/components/PublicStorefront";
 import { SetupScreen } from "@/components/SetupScreen";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const data = await getPublicPortalData();
+  const { data, baseUrl } = await getPortalPageContext();
 
   if (!data.configured || data.empty || !data.store) {
     return <SetupScreen configured={data.configured} error={data.error} />;
@@ -18,6 +18,7 @@ export default async function HomePage() {
       pharmacists={data.pharmacists}
       medicines={data.medicines}
       auditLogs={data.auditLogs}
+      initialBaseUrl={baseUrl}
     />
   );
 }

@@ -326,7 +326,7 @@ export function StoreSettingsManager({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95 disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -579,16 +579,20 @@ export function StoreSettingsManager({
 
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Public Portal Base URL (encoded in Counter QR Standee)
+              Public Portal Base Domain (Optional Override for Counter QR)
             </label>
             <input
               value={form.publicBaseUrl}
               onChange={(e) =>
                 setForm({ ...form, publicBaseUrl: e.target.value })
               }
-              placeholder="e.g. https://balajimedicos.in (leave blank to use current domain)"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs"
+              placeholder="Leave blank to auto-detect live domain (recommended)"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs focus:border-[#104edf] focus:outline-none"
             />
+            <p className="mt-1 text-[11px] text-[#506080]">
+              When blank, QR codes automatically update whenever your site
+              domain changes.
+            </p>
           </div>
         </div>
       </form>
@@ -598,8 +602,8 @@ export function StoreSettingsManager({
         onSubmit={handleChangePassword}
         className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
       >
-        <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <KeyRound className="h-4 w-4 text-teal-700" />
+        <h3 className="flex items-center gap-2 text-base font-bold text-[#081d48]">
+          <KeyRound className="h-4 w-4 text-[#104edf]" />
           Admin Security &amp; Password
         </h3>
         {pwErr && (
@@ -648,7 +652,7 @@ export function StoreSettingsManager({
           <button
             type="submit"
             disabled={pwSaving}
-            className="h-[38px] rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            className="h-[38px] rounded-full bg-[#081d48] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#104edf] disabled:opacity-60"
           >
             {pwSaving ? "Updating..." : "Update Admin Password"}
           </button>
