@@ -93,6 +93,9 @@ export const dict = {
     heroStatPharmacists: "UPPC Staff",
     heroStatMedicines: "Medicines Listed",
     heroStatDistrict: "District",
+    footerQuickLinks: "Quick Verification",
+    footerStoreInfo: "Licensed Premises",
+    footerComplianceTitle: "Regulatory Compliance",
   },
   hi: {
     topDirectiveBadge: "यूपी एफएसडीए अनुपालन पोर्टल • परिपत्र FSDA/OC/2026-27/3208",
@@ -186,5 +189,8 @@ export const dict = {
     heroStatPharmacists: "फार्मासिस्ट",
     heroStatMedicines: "सूचीबद्ध दवाएं",
     heroStatDistrict: "जनपद",
+    footerQuickLinks: "त्वरित सत्यापन",
+    footerStoreInfo: "लाइसेंस प्राप्त परिसर",
+    footerComplianceTitle: "नियामक अनुपालन",
   },
 } as const;

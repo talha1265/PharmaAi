@@ -210,7 +210,7 @@ export function PublicStorefront({
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-24 text-slate-900 md:pb-12">
+    <div className="flex min-h-screen flex-col bg-[#f8f9fb] pb-20 text-slate-900 md:pb-0">
       {/* Minimal Official Notice Bar */}
       <div className="bg-slate-900 text-slate-200">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1.5 text-[11px] sm:px-6">
@@ -265,7 +265,7 @@ export function PublicStorefront({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-6 sm:px-6 sm:py-8">
         {/* Authoritative Two-Tone Hero Section */}
         <section
           id="overview"
@@ -1089,7 +1089,7 @@ export function PublicStorefront({
         {/* Weekly Audit Log (Clean Table List) */}
         <section
           id="audit"
-          className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
+          className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)] sm:p-6"
         >
           <h2 className="text-base font-bold text-slate-900">
             {t.auditSectionTitle}
@@ -1110,13 +1110,143 @@ export function PublicStorefront({
             ))}
           </div>
         </section>
-
-        {/* Regulatory Zero E-Commerce Footer */}
-        <footer className="border-t border-slate-200 pt-5 text-xs text-slate-500">
-          <p className="font-semibold text-slate-700">{t.disclaimerTitle}</p>
-          <p className="mt-1 leading-relaxed">{t.disclaimerBody}</p>
-        </footer>
       </main>
+
+      {/* Institutional Multi-Column Footer */}
+      <footer className="mt-10 border-t border-slate-200 bg-[#0f2942] text-slate-300">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+          <div className="grid gap-8 md:grid-cols-12">
+            {/* Store Identity & Address */}
+            <div className="space-y-3 md:col-span-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {t.footerStoreInfo}
+              </p>
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {lang === "hi" && store.storeNameHi
+                    ? store.storeNameHi
+                    : store.storeName}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  {store.addressLine1}
+                  {store.addressLine2 ? `, ${store.addressLine2}` : ""},{" "}
+                  {store.city}, {store.district}, {store.state} –{" "}
+                  {store.pincode}
+                </p>
+              </div>
+              <div className="space-y-1.5 pt-1 text-xs text-slate-300">
+                <p className="flex items-center gap-2">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <span>{store.openingHours}</span>
+                </p>
+                <p className="flex items-center gap-2">
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <a
+                    href={`tel:${store.phone.replace(/\s+/g, "")}`}
+                    className="hover:text-white hover:underline"
+                  >
+                    {store.phone}
+                  </a>
+                </p>
+                {store.email && (
+                  <p className="flex items-center gap-2 break-all">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <span>{store.email}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Verification Links */}
+            <div className="space-y-3 md:col-span-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {t.footerQuickLinks}
+              </p>
+              <ul className="space-y-2 text-xs">
+                <li>
+                  <a
+                    href="#licenses"
+                    className="text-slate-300 transition hover:text-white"
+                  >
+                    {t.navLicenses} ({licenses.length})
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#pharmacists"
+                    className="text-slate-300 transition hover:text-white"
+                  >
+                    {t.navPharmacists} ({pharmacists.length})
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#stock"
+                    className="text-slate-300 transition hover:text-white"
+                  >
+                    {t.navStock} ({medicines.length})
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/api/public/stock-csv"
+                    className="text-slate-300 transition hover:text-white"
+                  >
+                    {t.exportCsv}
+                  </a>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrModal(true)}
+                    className="text-slate-300 transition hover:text-white"
+                  >
+                    {t.scanCounterQr}
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Regulatory & Zero E-Commerce Notice */}
+            <div className="space-y-3 md:col-span-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                {t.footerComplianceTitle}
+              </p>
+              <div className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10">
+                <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>{t.disclaimerTitle}</span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                  {t.disclaimerBody}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/10 pt-5 text-[11px] text-slate-400 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-mono font-semibold text-slate-200">
+                {store.fsdaCircularRef}
+              </span>
+              <span>•</span>
+              <span>{t.publicAccessNote}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="tabular-nums">
+                {t.lastStockSync}:{" "}
+                {formatIndianDateTime(store.lastStockSyncedAt)}
+              </span>
+              <Link
+                href="/admin"
+                className="no-print font-medium text-slate-200 underline-offset-4 hover:text-white hover:underline"
+              >
+                {t.adminLogin}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       {/* Mobile Bottom Nav */}
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur-sm md:hidden">
