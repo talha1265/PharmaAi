@@ -17,6 +17,7 @@ import {
   formatIndianDate,
   getDaysUntilDate,
   getLicenseValidityState,
+  LICENSE_FORM_DETAILS,
 } from "@/lib/compliance";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -30,16 +31,7 @@ interface LicensesManagerProps {
   onRefresh: () => void;
 }
 
-const FORM_TITLES: Record<string, string> = {
-  "Form 20":
-    "License to Sell, Stock or Exhibit for Sale Drugs (Other than Schedule C & C1) by Retail",
-  "Form 21":
-    "License to Sell, Stock or Exhibit for Sale Drugs Specified in Schedule C & C(1) by Retail",
-  "Form 20B":
-    "License to Sell, Stock or Exhibit for Sale Drugs (Other than Schedule C & C1) by Wholesale",
-  "Form 21B":
-    "License to Sell, Stock or Exhibit for Sale Drugs Specified in Schedule C & C(1) by Wholesale",
-};
+const LICENSE_FORM_KEYS = Object.keys(LICENSE_FORM_DETAILS);
 
 export function LicensesManager({
   licenses,
@@ -58,7 +50,7 @@ export function LicensesManager({
 
   const [form, setForm] = useState({
     formType: "Form 20",
-    formTitle: FORM_TITLES["Form 20"],
+    formTitle: LICENSE_FORM_DETAILS["Form 20"].title,
     licenseNumber: "",
     holderName: "",
     issuingAuthority:
@@ -74,7 +66,7 @@ export function LicensesManager({
     setEditing(null);
     setForm({
       formType: "Form 20",
-      formTitle: FORM_TITLES["Form 20"],
+      formTitle: LICENSE_FORM_DETAILS["Form 20"].title,
       licenseNumber: "",
       holderName: "",
       issuingAuthority:
@@ -198,20 +190,20 @@ export function LicensesManager({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
-            Statutory Drug Licenses (Form 20 / 21 / 20B / 21B)
+          <h2 className="text-base font-bold text-[#081d48]">
+            Statutory Drug Licenses (Form 20 / 21 / 20F / 20C / Ayush / FSSAI)
           </h2>
-          <p className="text-xs text-slate-500">
-            All active licenses are displayed publicly on your compliance
-            portal.
+          <p className="text-xs text-[#506080]">
+            Add every license held by your store so all authorized drug schedules
+            (OTC, Sch G/H/H1, C/C1, X, Homoeopathic, Ayush, FSSAI) validate cleanly.
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95"
         >
           <Plus className="h-3.5 w-3.5" />
           Add License
@@ -222,16 +214,24 @@ export function LicensesManager({
         {licenses.map((lic) => {
           const validity = getLicenseValidityState(lic.expiryDate, lic.status);
           const daysLeft = getDaysUntilDate(lic.expiryDate);
+          const formMeta = LICENSE_FORM_DETAILS[lic.formType];
           return (
             <div
               key={lic.id}
-              className="rounded-xl border border-slate-200 bg-white p-5"
+              className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="font-mono text-xs font-semibold uppercase text-[#143a60]">
-                    {lic.formType}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[#eef4ff] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-[#104edf]">
+                      {lic.formType}
+                    </span>
+                    {formMeta && (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-[#506080]">
+                        Covers: {formMeta.coversLabel}
+                      </span>
+                    )}
+                  </div>
                   <div className="mt-2 flex items-center gap-1.5">
                     <h3 className="truncate font-mono text-sm font-bold text-slate-900">
                       {lic.licenseNumber}
@@ -368,22 +368,23 @@ export function LicensesManager({
                     setForm({
                       ...form,
                       formType: nextType,
-                      formTitle: FORM_TITLES[nextType] || form.formTitle,
+                      formTitle:
+                        LICENSE_FORM_DETAILS[nextType]?.title || form.formTitle,
                     });
                   }}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                 >
-                  <option value="Form 20">Form 20 (Retail General)</option>
-                  <option value="Form 21">
-                    Form 21 (Retail Sch C &amp; C1)
-                  </option>
-                  <option value="Form 20B">
-                    Form 20B (Wholesale General)
-                  </option>
-                  <option value="Form 21B">
-                    Form 21B (Wholesale Sch C &amp; C1)
-                  </option>
+                  {LICENSE_FORM_KEYS.map((key) => (
+                    <option key={key} value={key}>
+                      {key} ({LICENSE_FORM_DETAILS[key].shortLabel})
+                    </option>
+                  ))}
                 </select>
+                {LICENSE_FORM_DETAILS[form.formType] && (
+                  <p className="mt-1 text-[11px] font-medium text-[#104edf]">
+                    Authorizes: {LICENSE_FORM_DETAILS[form.formType].coversLabel}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -547,7 +548,7 @@ export function LicensesManager({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-5 py-2 text-xs font-semibold text-white hover:brightness-95 disabled:opacity-60"
                 >
                   {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {editing ? "Save License" : "Add License"}

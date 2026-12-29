@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Loader2,
   ArrowRight,
+  Upload,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -38,6 +39,11 @@ import { LicensesManager } from "./LicensesManager";
 import { PharmacistsManager } from "./PharmacistsManager";
 import { StoreSettingsManager } from "./StoreSettingsManager";
 import { QrStandeeStudio } from "./QrStandeeStudio";
+import {
+  ComplianceRadialGauge,
+  ScheduleLicenseBarChart,
+  StockDonutChart,
+} from "./AdminCharts";
 
 type TabId =
   | "overview"
@@ -73,6 +79,14 @@ export function AdminDashboard({
   const [medicines, setMedicines] = useState(initialMedicines);
   const [auditLogs, setAuditLogs] = useState(initialAuditLogs);
   const [verifying, setVerifying] = useState(false);
+  const [stockInitialFilter, setStockInitialFilter] = useState<string>("all");
+  const [openCsvCounter, setOpenCsvCounter] = useState(0);
+
+  function jumpToMedicines(filter = "all", openCsv = false) {
+    setStockInitialFilter(filter);
+    if (openCsv) setOpenCsvCounter((c) => c + 1);
+    setTab("medicines");
+  }
 
   async function refreshAll() {
     const res = await fetch("/api/public/portal", { cache: "no-store" });
@@ -187,37 +201,53 @@ export function AdminDashboard({
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-24 md:pb-10">
-      {/* Clean White Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-[#f7f8fb] pb-24 text-[#081d48] md:pb-10">
+      {/* Cohesive Brand Header */}
+      <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(8,29,72,0.04)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="truncate text-sm font-bold text-slate-900">
-                {store.storeName}
+          <div className="flex min-w-0 items-center gap-2.5">
+            <svg
+              viewBox="0 0 44 44"
+              className="h-8 w-8 shrink-0 text-[#104edf]"
+              aria-hidden="true"
+            >
+              <path
+                fill="currentColor"
+                d="M14 4Q14 1 17 1H27Q30 1 30 4V14H40Q43 14 43 17V27Q43 30 40 30H30V40Q30 43 27 43H17Q14 43 14 40V30H4Q1 30 1 27V17Q1 14 4 14H14Z"
+              />
+              <path
+                fill="white"
+                d="M22 30L14 22C9 16 17 11 22 17C27 11 35 16 30 22Z"
+              />
+            </svg>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="truncate text-sm font-extrabold text-[#081d48]">
+                  {store.storeName}
+                </p>
+                <span className="tabular-nums hidden rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-700 sm:inline">
+                  {checklist.score}% Compliant
+                </span>
+              </div>
+              <p className="truncate text-xs text-[#506080]">
+                {admin.name} · {admin.email}
               </p>
-              <span className="tabular-nums rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
-                {checklist.score}% Compliant
-              </span>
             </div>
-            <p className="truncate text-xs text-slate-500">
-              {admin.name} · {admin.email}
-            </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/"
               target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-slate-500" />
+              <ExternalLink className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Public Portal</span>
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#081d48] px-3.5 text-xs font-semibold text-white transition hover:bg-[#104edf]"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign Out</span>
@@ -225,17 +255,17 @@ export function AdminDashboard({
           </div>
         </div>
 
-        {/* Classic Underline Tabs */}
-        <div className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto border-t border-slate-100 px-4 sm:px-6">
+        {/* Clean Pill Tabs */}
+        <div className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto border-t border-slate-100 px-4 py-2 sm:px-6">
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 tab === item.id
-                  ? "border-[#15803d] text-[#15803d]"
-                  : "border-transparent text-slate-500 hover:text-slate-900"
+                  ? "bg-[#104edf] text-white shadow-xs"
+                  : "text-[#506080] hover:bg-[#f4f7ff] hover:text-[#081d48]"
               }`}
             >
               {item.icon}
@@ -248,13 +278,13 @@ export function AdminDashboard({
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         {tab === "overview" && (
           <div className="space-y-6">
-            {/* Clean Verification Banner */}
-            <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+            {/* Verification + Quick CSV Sync Banner */}
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] sm:flex-row sm:items-center sm:p-6">
               <div>
-                <p className="font-mono text-xs text-slate-500">
+                <p className="font-mono text-xs font-semibold text-[#104edf]">
                   {store.fsdaCircularRef} · 7-Day Stock Verification
                 </p>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">
+                <h2 className="mt-1 text-lg font-extrabold text-[#081d48]">
                   Weekly Ledger:{" "}
                   {weekly.state === "compliant"
                     ? "Compliant"
@@ -262,9 +292,9 @@ export function AdminDashboard({
                       ? "Update Due Soon"
                       : "Overdue"}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-[#506080]">
                   Last verified{" "}
-                  <span className="font-medium text-slate-800">
+                  <span className="font-semibold text-[#081d48]">
                     {formatIndianDateTime(store.lastStockSyncedAt)}
                   </span>{" "}
                   · {weekly.daysRemaining} day(s) remaining.
@@ -274,25 +304,59 @@ export function AdminDashboard({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => jumpToMedicines("all", true)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-4 text-xs font-semibold text-white transition hover:brightness-95"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Update Stock via CSV
+                </button>
+                <button
+                  type="button"
                   onClick={() => setTab("qr")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf]"
                 >
                   <QrCode className="h-3.5 w-3.5" />
-                  Print QR Standee
+                  QR Standee
                 </button>
                 <button
                   type="button"
                   onClick={handleVerifyWeekly}
                   disabled={verifying}
-                  className="inline-flex h-9 items-center gap-2 rounded-md bg-[#15803d] px-4 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-60"
+                  className="inline-flex h-9 items-center gap-2 rounded-full bg-[#15803d] px-4 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-60"
                 >
                   {verifying ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <RefreshCw className="h-3.5 w-3.5" />
                   )}
-                  Verify Weekly Stock Now
+                  Verify Weekly Now
                 </button>
+              </div>
+            </div>
+
+            {/* Visual Analytics Graphics Grid */}
+            <div className="grid gap-4 lg:grid-cols-12">
+              <div className="lg:col-span-3">
+                <ComplianceRadialGauge
+                  score={checklist.score}
+                  passedCount={checklist.items.filter((i) => i.passed).length}
+                  totalCount={checklist.items.length}
+                />
+              </div>
+              <div className="lg:col-span-4">
+                <StockDonutChart
+                  inStock={stats.inStock}
+                  lowStock={stats.lowStock}
+                  outOfStock={stats.outOfStock}
+                  onSelectFilter={(status) => jumpToMedicines(status, false)}
+                />
+              </div>
+              <div className="lg:col-span-5">
+                <ScheduleLicenseBarChart
+                  medicines={medicines}
+                  licenses={licenses}
+                  onManageLicenses={() => setTab("licenses")}
+                />
               </div>
             </div>
 
@@ -433,7 +497,13 @@ export function AdminDashboard({
         )}
 
         {tab === "medicines" && (
-          <MedicinesManager medicines={medicines} onRefresh={refreshAll} />
+          <MedicinesManager
+            medicines={medicines}
+            licenses={licenses}
+            initialStatusFilter={stockInitialFilter}
+            openCsvSignal={openCsvCounter}
+            onRefresh={refreshAll}
+          />
         )}
         {tab === "licenses" && (
           <LicensesManager licenses={licenses} onRefresh={refreshAll} />
@@ -489,8 +559,10 @@ export function AdminDashboard({
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={`flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold ${
-              tab === item.id ? "text-[#15803d]" : "text-slate-500"
+            className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition ${
+              tab === item.id
+                ? "bg-[#eef4ff] text-[#104edf]"
+                : "text-[#506080]"
             }`}
           >
             {item.icon}

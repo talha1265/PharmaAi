@@ -207,3 +207,239 @@ export function formatIndianDateTime(dateInput: Date | string): string {
     timeZone: "Asia/Kolkata",
   }).format(d);
 }
+
+/* ────────────────────────────────────────────────────────────
+ * UP FSDA / Drugs & Cosmetics Rules License ↔ Schedule Matrix
+ * ──────────────────────────────────────────────────────────── */
+
+export interface DrugScheduleOption {
+  value: string;
+  label: string;
+  shortLabel: string;
+  requiredForms: string[];
+  color: string; // Hex color for SVG charts
+  description: string;
+}
+
+export const DRUG_SCHEDULES: DrugScheduleOption[] = [
+  {
+    value: "OTC",
+    label: "OTC / Non-Prescription",
+    shortLabel: "OTC",
+    requiredForms: ["Form 20", "Form 20B"],
+    color: "#64748b",
+    description: "General non-prescription medicines covered under Form 20/20B.",
+  },
+  {
+    value: "Schedule G",
+    label: "Schedule G",
+    shortLabel: "Sch G",
+    requiredForms: ["Form 20", "Form 20B"],
+    color: "#0284c7",
+    description: "Taken under medical supervision; covered under Form 20/20B.",
+  },
+  {
+    value: "Schedule H",
+    label: "Schedule H",
+    shortLabel: "Sch H",
+    requiredForms: ["Form 20", "Form 20B"],
+    color: "#104edf",
+    description: "Prescription-only drugs covered under Form 20/20B.",
+  },
+  {
+    value: "Schedule H1",
+    label: "Schedule H1",
+    shortLabel: "Sch H1",
+    requiredForms: ["Form 20", "Form 20B"],
+    color: "#7c3aed",
+    description: "Antibiotics & controlled Rx drugs (register required); Form 20/20B.",
+  },
+  {
+    value: "Schedule C",
+    label: "Schedule C (Biologicals)",
+    shortLabel: "Sch C",
+    requiredForms: ["Form 21", "Form 21B"],
+    color: "#0d9488",
+    description: "Sera, vaccines, insulin & cold-chain biologicals; Form 21/21B.",
+  },
+  {
+    value: "Schedule C1",
+    label: "Schedule C1 (Special)",
+    shortLabel: "Sch C1",
+    requiredForms: ["Form 21", "Form 21B"],
+    color: "#0891b2",
+    description: "Special products (vitamins, hormones, digitalis); Form 21/21B.",
+  },
+  {
+    value: "Schedule C/C1",
+    label: "Schedule C / C1 (Cold Chain)",
+    shortLabel: "Sch C/C1",
+    requiredForms: ["Form 21", "Form 21B"],
+    color: "#14b8a6",
+    description: "Biological & special formulations requiring Form 21/21B.",
+  },
+  {
+    value: "Schedule X",
+    label: "Schedule X (Controlled)",
+    shortLabel: "Sch X",
+    requiredForms: ["Form 20F", "Form 20G"],
+    color: "#e11d48",
+    description: "Psychotropic/narcotic controlled substances; Form 20F/20G.",
+  },
+  {
+    value: "Homoeopathic",
+    label: "Homoeopathic",
+    shortLabel: "Homoeo",
+    requiredForms: ["Form 20C", "Form 20D"],
+    color: "#d97706",
+    description: "Homoeopathic dilutions & mother tinctures; Form 20C/20D.",
+  },
+  {
+    value: "Ayush / Ayurvedic",
+    label: "Ayush / Ayurvedic / Unani",
+    shortLabel: "Ayush",
+    requiredForms: ["Ayush License", "Form 20"],
+    color: "#15803d",
+    description: "Ayurvedic, Siddha & Unani formulations.",
+  },
+  {
+    value: "Nutraceutical / FSSAI",
+    label: "Nutraceutical / Supplement",
+    shortLabel: "FSSAI",
+    requiredForms: ["FSSAI License", "Form 20"],
+    color: "#4f46e5",
+    description: "Health supplements & nutraceuticals under FSSAI / Form 20.",
+  },
+];
+
+export const LICENSE_FORM_DETAILS: Record<
+  string,
+  { title: string; coversLabel: string; shortLabel: string }
+> = {
+  "Form 20": {
+    title:
+      "License to Sell, Stock or Exhibit for Sale Drugs (Other than Schedule C & C1) by Retail",
+    coversLabel: "OTC, Sch G, H, H1",
+    shortLabel: "Retail General",
+  },
+  "Form 21": {
+    title:
+      "License to Sell, Stock or Exhibit for Sale Drugs Specified in Schedule C & C(1) by Retail",
+    coversLabel: "Sch C, C1, C/C1 (Cold Chain)",
+    shortLabel: "Retail Sch C/C1",
+  },
+  "Form 20B": {
+    title:
+      "License to Sell, Stock or Exhibit for Sale Drugs (Other than Schedule C & C1) by Wholesale",
+    coversLabel: "OTC, Sch G, H, H1 (Wholesale)",
+    shortLabel: "Wholesale General",
+  },
+  "Form 21B": {
+    title:
+      "License to Sell, Stock or Exhibit for Sale Drugs Specified in Schedule C & C(1) by Wholesale",
+    coversLabel: "Sch C, C1, C/C1 (Wholesale)",
+    shortLabel: "Wholesale Sch C/C1",
+  },
+  "Form 20F": {
+    title:
+      "License to Sell, Stock or Exhibit for Sale Drugs Specified in Schedule X by Retail",
+    coversLabel: "Schedule X (Controlled)",
+    shortLabel: "Retail Sch X",
+  },
+  "Form 20G": {
+    title:
+      "License to Sell, Stock or Exhibit for Sale Drugs Specified in Schedule X by Wholesale",
+    coversLabel: "Schedule X (Wholesale)",
+    shortLabel: "Wholesale Sch X",
+  },
+  "Form 20C": {
+    title: "License to Sell, Stock or Exhibit for Sale Homoeopathic Medicines by Retail",
+    coversLabel: "Homoeopathic",
+    shortLabel: "Retail Homoeo",
+  },
+  "Form 20D": {
+    title:
+      "License to Sell, Stock or Exhibit for Sale Homoeopathic Medicines by Wholesale",
+    coversLabel: "Homoeopathic (Wholesale)",
+    shortLabel: "Wholesale Homoeo",
+  },
+  "Ayush License": {
+    title: "Ayurvedic, Siddha & Unani Drug Sale / Manufacturing License",
+    coversLabel: "Ayush / Ayurvedic",
+    shortLabel: "Ayush / ASU",
+  },
+  "FSSAI License": {
+    title: "FSSAI Registration / License for Nutraceuticals & Health Supplements",
+    coversLabel: "Nutraceutical / FSSAI",
+    shortLabel: "Nutraceuticals",
+  },
+};
+
+export function normalizeScheduleType(raw: string | null | undefined): string {
+  const s = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ");
+
+  if (!s) return "Schedule H";
+  if (s === "otc" || s.includes("over the counter") || s === "non rx" || s === "general") {
+    return "OTC";
+  }
+  if (s.includes("h1") || s.includes("h 1")) return "Schedule H1";
+  if (s.includes("c/c1") || s.includes("c & c1") || s.includes("c and c1") || s.includes("c/c(1)")) {
+    return "Schedule C/C1";
+  }
+  if (/\bc1\b/.test(s) || /\bc\(1\)/.test(s) || s.includes("schedule c1")) return "Schedule C1";
+  if (/\bc\b/.test(s) && (s.includes("sch") || s === "c" || s.includes("bio"))) return "Schedule C";
+  if (s.includes("sch x") || s.includes("schedule x") || s === "x" || s.includes("ndps") || s.includes("narcotic") || s.includes("20f") || s.includes("20g")) {
+    return "Schedule X";
+  }
+  if (s.includes("sch g") || s.includes("schedule g") || s === "g") return "Schedule G";
+  if (s.includes("homeo") || s.includes("homoeo") || s.includes("20c") || s.includes("20d")) {
+    return "Homoeopathic";
+  }
+  if (s.includes("ayush") || s.includes("ayur") || s.includes("unani") || s.includes("siddha")) {
+    return "Ayush / Ayurvedic";
+  }
+  if (s.includes("fssai") || s.includes("nutra") || s.includes("supplement")) {
+    return "Nutraceutical / FSSAI";
+  }
+  if (s.includes("form 21")) return "Schedule C/C1";
+  if (s.includes("form 20") || s.includes("sch h") || s.includes("schedule h") || s === "h" || s === "rx") {
+    return "Schedule H";
+  }
+  return "Schedule H";
+}
+
+export function getScheduleOption(scheduleType: string): DrugScheduleOption {
+  const normalized = normalizeScheduleType(scheduleType);
+  return (
+    DRUG_SCHEDULES.find((o) => o.value === normalized) ??
+    DRUG_SCHEDULES.find((o) => o.value === "Schedule H")!
+  );
+}
+
+export function getRequiredLicenseForms(scheduleType: string): string[] {
+  return getScheduleOption(scheduleType).requiredForms;
+}
+
+export function isScheduleCoveredByLicenses(
+  scheduleType: string,
+  licenses: Pick<DrugLicense, "formType" | "expiryDate" | "status">[]
+): {
+  covered: boolean;
+  requiredForms: string[];
+  matchedForm: string | null;
+} {
+  const requiredForms = getRequiredLicenseForms(scheduleType);
+  const validLicense = licenses.find((l) => {
+    const state = getLicenseValidityState(l.expiryDate, l.status);
+    return state !== "expired" && requiredForms.includes(l.formType);
+  });
+  return {
+    covered: Boolean(validLicense),
+    requiredForms,
+    matchedForm: validLicense?.formType ?? null,
+  };
+}

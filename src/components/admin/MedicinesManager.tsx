@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { readSheet } from "read-excel-file/browser";
 import {
   Plus,
@@ -14,12 +14,16 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   RotateCcw,
+  AlertTriangle,
+  ShieldCheck,
 } from "lucide-react";
-import type { Medicine } from "@/db/schema";
+import type { DrugLicense, Medicine } from "@/db/schema";
 import {
   deriveStockStatus,
+  DRUG_SCHEDULES,
   formatExpiryMonth,
   formatINR,
+  isScheduleCoveredByLicenses,
 } from "@/lib/compliance";
 import {
   parseCsvToMedicines,
@@ -32,6 +36,9 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface MedicinesManagerProps {
   medicines: Medicine[];
+  licenses?: DrugLicense[];
+  initialStatusFilter?: string;
+  openCsvSignal?: number;
   onRefresh: () => void;
 }
 
@@ -62,16 +69,25 @@ const CATEGORY_SUGGESTIONS = [
   "Endocrine & Thyroid",
   "Vitamins & Minerals",
   "Schedule C/C1 (Cold Chain)",
+  "Controlled / Schedule X",
+  "Homoeopathic",
+  "Ayush / Ayurvedic",
+  "Nutraceutical / Supplement",
   "General",
 ];
 
+type ImportMode = "upsert" | "replace" | "append";
+
 export function MedicinesManager({
   medicines,
+  licenses = [],
+  initialStatusFilter = "all",
+  openCsvSignal = 0,
   onRefresh,
 }: MedicinesManagerProps) {
   const toast = useToast();
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [scheduleFilter, setScheduleFilter] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Medicine | null>(null);
@@ -84,12 +100,31 @@ export function MedicinesManager({
 
   const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [importPreset, setImportPreset] = useState<ImportPreset>("auto");
+  const [importMode, setImportMode] = useState<ImportMode>("upsert");
+  const [zeroMissing, setZeroMissing] = useState(false);
+  const [strictLicenseCheck, setStrictLicenseCheck] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [excelGrid, setExcelGrid] = useState<unknown[][] | null>(null);
   const [excelFilename, setExcelFilename] = useState<string | null>(null);
-  const [replaceExisting, setReplaceExisting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importMsg, setImportMsg] = useState<string | null>(null);
+  const [importWarnings, setImportWarnings] = useState<
+    { scheduleType: string; count: number; requiredForms: string[] }[]
+  >([]);
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
+
+  useEffect(() => {
+    if (openCsvSignal > 0) {
+      setImportMsg(null);
+      setImportWarnings([]);
+      setError(null);
+      setCsvModalOpen(true);
+    }
+  }, [openCsvSignal]);
 
   const parsedPreview: ParsedMedicineRow[] = useMemo(() => {
     if (excelGrid) {
@@ -97,12 +132,48 @@ export function MedicinesManager({
     }
     return parseCsvToMedicines(csvText, importPreset);
   }, [csvText, excelGrid, importPreset]);
+
   const validPreviewCount = useMemo(
     () =>
       parsedPreview.filter(
         (r) => r.brandName.trim() && r.genericSalt.trim() && r.manufacturer.trim()
       ).length,
     [parsedPreview]
+  );
+
+  const previewLicenseSummary = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        scheduleType: string;
+        count: number;
+        covered: boolean;
+        matchedForm: string | null;
+        requiredForms: string[];
+      }
+    >();
+    for (const r of parsedPreview) {
+      if (!r.brandName.trim()) continue;
+      const cov = isScheduleCoveredByLicenses(r.scheduleType, licenses);
+      const prev = map.get(r.scheduleType);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        map.set(r.scheduleType, {
+          scheduleType: r.scheduleType,
+          count: 1,
+          covered: cov.covered,
+          matchedForm: cov.matchedForm,
+          requiredForms: cov.requiredForms,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [parsedPreview, licenses]);
+
+  const previewUncoveredCount = useMemo(
+    () => previewLicenseSummary.filter((s) => !s.covered).length,
+    [previewLicenseSummary]
   );
 
   const statusCounts = useMemo(() => {
@@ -231,11 +302,10 @@ export function MedicinesManager({
     }
   }
 
-  async function handleCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function loadSpreadsheetFile(file: File) {
     setError(null);
     setImportMsg(null);
+    setImportWarnings([]);
     const lower = file.name.toLowerCase();
     if (lower.endsWith(".xlsx")) {
       try {
@@ -245,7 +315,9 @@ export function MedicinesManager({
         setCsvText("");
         toast.success(`Loaded ${rows.length} rows from ${file.name}`);
       } catch {
-        setError("Could not read .xlsx Excel file. Please ensure it is a valid .xlsx spreadsheet.");
+        setError(
+          "Could not read .xlsx Excel file. Please ensure it is a valid .xlsx spreadsheet."
+        );
       }
       return;
     }
@@ -257,17 +329,38 @@ export function MedicinesManager({
     reader.readAsText(file);
   }
 
+  async function handleCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await loadSpreadsheetFile(file);
+    e.target.value = "";
+  }
+
+  async function handleFileDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await loadSpreadsheetFile(file);
+  }
+
   function downloadSampleCsv() {
     const sample = [
       "Brand Name,Generic Salt,Manufacturer,Category,Dosage Form,Pack Size,Batch Number,Expiry Month,Stock Qty,Stock Unit,Schedule,PTR,PTC,MRP",
       "Calpol 500 Tablet,Paracetamol 500mg,GlaxoSmithKline,Analgesic & Antipyretic,Tablet,Strip of 15,CAL2601,2028-08,120,Strips,OTC,12.50,15.50,17.20",
       "Metrogyl 400 Tablet,Metronidazole 400mg,JB Chemicals,Antibiotic,Tablet,Strip of 15,MET2604,2028-05,65,Strips,Schedule H,18.00,22.00,25.60",
+      "Azithral 500 Tablet,Azithromycin 500mg,Alembic Pharma,Antibiotic,Tablet,Strip of 5,AZT2602,2028-09,80,Strips,Schedule H1,92.00,115.00,129.00",
+      "Human Mixtard 30/70,Human Insulin 40IU/ml,Novo Nordisk,Schedule C/C1 (Cold Chain),Injection,10ml Vial,MIX2611,2027-11,24,Vials,Schedule C/C1,148.00,178.00,196.00",
+      "Ketamine HCl Injection,Ketamine 50mg/ml,Neon Labs,Controlled / Schedule X,Injection,2ml Ampoule,KET2605,2028-01,10,Ampoules,Schedule X,36.00,45.00,52.00",
+      "Arnica Montana 30C,Arnica Dilutions,SBL Homoeopathy,Homoeopathic,Dilution,30ml Bottle,ARN2608,2029-06,35,Bottles,Homoeopathic,65.00,82.00,95.00",
+      "Liv.52 DS Tablet,Herbal Hepatoprotective,Himalaya Wellness,Ayush / Ayurvedic,Tablet,Bottle of 60,LIV2607,2028-12,50,Bottles,Ayush / Ayurvedic,125.00,158.00,180.00",
+      "Neurobion Forte Plus,Vitamin B-Complex + Minerals,P&G Health,Nutraceutical / Supplement,Tablet,Strip of 30,NEU2603,2028-10,90,Strips,Nutraceutical / FSSAI,34.00,42.00,48.50",
     ].join("\n");
     const blob = new Blob([sample], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "fsda-sample-stock-import.csv";
+    a.download = "fsda-all-schedules-sample-import.csv";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -275,19 +368,31 @@ export function MedicinesManager({
   async function handleCsvImport() {
     setImporting(true);
     setImportMsg(null);
+    setImportWarnings([]);
     setError(null);
     try {
       const res = await fetch("/api/admin/medicines/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows: parsedPreview, replaceExisting }),
+        body: JSON.stringify({
+          rows: parsedPreview,
+          mode: importMode,
+          zeroMissing: importMode === "upsert" ? zeroMissing : false,
+          strictLicenseCheck,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "CSV import failed.");
       } else {
-        const msg = `Imported ${data.importedCount} medicine(s) (${data.skippedCount} skipped).`;
+        const msg =
+          data.mode === "replace"
+            ? `Replaced stock register with ${data.createdCount} medicine(s) (${data.skippedCount} skipped).`
+            : data.mode === "append"
+              ? `Added ${data.createdCount} medicine(s) (${data.skippedCount} skipped).`
+              : `Synced ${data.importedCount} medicine(s): ${data.updatedCount} updated, ${data.createdCount} added${data.zeroedCount > 0 ? `, ${data.zeroedCount} marked out-of-stock` : ""} (${data.skippedCount} skipped).`;
         setImportMsg(msg);
+        setImportWarnings(Array.isArray(data.licenseWarnings) ? data.licenseWarnings : []);
         toast.success(msg);
         onRefresh();
       }
@@ -299,6 +404,10 @@ export function MedicinesManager({
   }
 
   const derivedPreview = deriveStockStatus(Number(form.stockQty) || 0);
+  const selectedFormLicense = isScheduleCoveredByLicenses(
+    form.scheduleType,
+    licenses
+  );
 
   return (
     <div className="space-y-5">
@@ -329,14 +438,14 @@ export function MedicinesManager({
             <select
               value={scheduleFilter}
               onChange={(e) => setScheduleFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-teal-600 focus:bg-white focus:outline-none"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-[#081d48] focus:border-[#104edf] focus:bg-white focus:outline-none"
             >
-              <option value="all">All Schedules</option>
-              <option value="OTC">OTC</option>
-              <option value="Schedule H">Schedule H</option>
-              <option value="Schedule H1">Schedule H1</option>
-              <option value="Schedule C/C1">Schedule C/C1</option>
-              <option value="Schedule X">Schedule X</option>
+              <option value="all">All Drug Schedules</option>
+              {DRUG_SCHEDULES.map((sch) => (
+                <option key={sch.value} value={sch.value}>
+                  {sch.value}
+                </option>
+              ))}
             </select>
 
             {(query || statusFilter !== "all" || scheduleFilter !== "all") && (
@@ -367,20 +476,21 @@ export function MedicinesManager({
               type="button"
               onClick={() => {
                 setImportMsg(null);
+                setImportWarnings([]);
                 setError(null);
                 setExcelGrid(null);
                 setExcelFilename(null);
                 setCsvModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#104edf]/30 bg-[#eef4ff] px-4 py-2 text-xs font-semibold text-[#104edf] transition hover:bg-[#104edf] hover:text-white"
             >
               <Upload className="h-3.5 w-3.5" />
-              Excel / CSV Import
+              CSV / Excel Sync
             </button>
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Medicine
@@ -391,10 +501,10 @@ export function MedicinesManager({
         {/* Status Chips */}
         <div className="no-scrollbar -mx-5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-5 text-xs sm:mx-0 sm:flex-wrap sm:px-0">
           {[
-            { id: "all", label: `All (${statusCounts.total})`, active: "bg-slate-900 text-white border-slate-900" },
-            { id: "in_stock", label: `In Stock (${statusCounts.inStock})`, active: "bg-slate-900 text-white border-slate-900" },
-            { id: "low_stock", label: `Low Stock (${statusCounts.lowStock})`, active: "bg-slate-900 text-white border-slate-900" },
-            { id: "out_of_stock", label: `Out of Stock (${statusCounts.outOfStock})`, active: "bg-slate-900 text-white border-slate-900" },
+            { id: "all", label: `All (${statusCounts.total})`, active: "bg-[#104edf] text-white border-[#104edf]" },
+            { id: "in_stock", label: `In Stock (${statusCounts.inStock})`, active: "bg-[#15803d] text-white border-[#15803d]" },
+            { id: "low_stock", label: `Low Stock (${statusCounts.lowStock})`, active: "bg-amber-500 text-white border-amber-500" },
+            { id: "out_of_stock", label: `Out of Stock (${statusCounts.outOfStock})`, active: "bg-rose-600 text-white border-rose-600" },
           ].map((c) => (
             <button
               key={c.id}
@@ -446,9 +556,25 @@ export function MedicinesManager({
                       </p>
                       <p className="text-xs text-slate-500">
                         {med.dosageForm} • {med.packSize} •{" "}
-                        <span className="font-medium text-slate-600">
+                        <span className="font-semibold text-[#081d48]">
                           {med.scheduleType}
                         </span>
+                        {licenses.length > 0 &&
+                          (() => {
+                            const cov = isScheduleCoveredByLicenses(
+                              med.scheduleType,
+                              licenses
+                            );
+                            return cov.covered ? (
+                              <span className="ml-1.5 inline-flex rounded-full bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
+                                {cov.matchedForm} ✓
+                              </span>
+                            ) : (
+                              <span className="ml-1.5 inline-flex rounded-full bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                                Needs {cov.requiredForms[0]}
+                              </span>
+                            );
+                          })()}
                       </p>
                       {(med.batchNumber || med.expiryMonth) && (
                         <p className="mt-0.5 font-mono text-[11px] text-slate-400">
@@ -550,9 +676,25 @@ export function MedicinesManager({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                    <span className="rounded-full bg-[#eef4ff] px-2 py-0.5 text-[10px] font-bold text-[#104edf]">
                       {med.scheduleType}
                     </span>
+                    {licenses.length > 0 &&
+                      (() => {
+                        const cov = isScheduleCoveredByLicenses(
+                          med.scheduleType,
+                          licenses
+                        );
+                        return cov.covered ? (
+                          <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
+                            {cov.matchedForm} ✓
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                            Needs {cov.requiredForms[0]}
+                          </span>
+                        );
+                      })()}
                     <span className="text-[11px] text-slate-400">
                       {med.packSize}
                     </span>
@@ -733,21 +875,33 @@ export function MedicinesManager({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Schedule Type
+                  Drug Schedule / Category (License Mapped)
                 </label>
                 <select
                   value={form.scheduleType}
                   onChange={(e) =>
                     setForm({ ...form, scheduleType: e.target.value })
                   }
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
                 >
-                  <option value="OTC">OTC</option>
-                  <option value="Schedule H">Schedule H</option>
-                  <option value="Schedule H1">Schedule H1</option>
-                  <option value="Schedule C/C1">Schedule C/C1</option>
-                  <option value="Schedule X">Schedule X</option>
+                  {DRUG_SCHEDULES.map((sch) => (
+                    <option key={sch.value} value={sch.value}>
+                      {sch.label} ({sch.requiredForms[0]})
+                    </option>
+                  ))}
                 </select>
+                {selectedFormLicense.covered ? (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Authorized by active {selectedFormLicense.matchedForm}
+                  </p>
+                ) : (
+                  <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-amber-700">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Requires active{" "}
+                    {selectedFormLicense.requiredForms.join(" / ")} license
+                  </p>
+                )}
               </div>
 
               <div>
@@ -898,7 +1052,7 @@ export function MedicinesManager({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-5 py-2 text-xs font-semibold text-white hover:brightness-95 disabled:opacity-60"
                 >
                   {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {editing ? "Save Changes" : "Add Medicine"}
@@ -909,83 +1063,159 @@ export function MedicinesManager({
         </div>
       )}
 
-      {/* Bulk CSV Import Modal with Live Parse Preview */}
+      {/* Bulk CSV / Excel Stock Sync Modal */}
       {csvModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#081d48]/65 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => setCsvModalOpen(false)}
         >
           <div
-            className="animate-modal-in max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+            className="animate-modal-in max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <FileSpreadsheet className="h-5 w-5 text-teal-700" />
-                <h3 className="text-lg font-bold text-slate-900">
-                  Bulk Excel (.xlsx) &amp; CSV Stock Import
-                </h3>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                  <FileSpreadsheet className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#081d48] sm:text-lg">
+                    Update Stock via CSV / Excel (.xlsx)
+                  </h3>
+                  <p className="text-[11px] text-[#506080]">
+                    Sync quantities, prices, batches &amp; all license-mapped
+                    drug schedules in one upload
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setCsvModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#081d48]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div className="mt-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                <span>
-                  Upload <strong>.xlsx</strong> or <strong>.csv</strong> from
-                  Marg ERP, BUSY, Vyapar, or Excel.
-                </span>
+              {/* Sync Mode Cards */}
+              <div>
+                <p className="mb-2 text-xs font-bold text-[#081d48]">
+                  1. Choose Stock Sync Mode
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {(
+                    [
+                      {
+                        id: "upsert" as const,
+                        title: "Update All (Smart Upsert)",
+                        desc: "Updates existing stock, batch & MRP; adds new medicines.",
+                      },
+                      {
+                        id: "replace" as const,
+                        title: "Full Replace",
+                        desc: "Clears old register & replaces with this CSV entirely.",
+                      },
+                      {
+                        id: "append" as const,
+                        title: "Add New Only",
+                        desc: "Appends every row as a new entry without editing existing.",
+                      },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setImportMode(m.id)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        importMode === m.id
+                          ? "border-[#104edf] bg-[#eef4ff] ring-1 ring-[#104edf]/30"
+                          : "border-slate-200 bg-white hover:bg-slate-50"
+                      }`}
+                    >
+                      <p className="text-xs font-bold text-[#081d48]">
+                        {m.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#506080]">
+                        {m.desc}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Preset + Sample Download */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-[#f8faff] px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-[#506080]">Preset:</span>
+                  {(
+                    [
+                      { id: "auto", label: "Auto-Detect" },
+                      { id: "marg", label: "Marg ERP 9+" },
+                      { id: "busy", label: "BUSY" },
+                      { id: "vyapar", label: "Vyapar" },
+                    ] as const
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setImportPreset(p.id)}
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        importPreset === p.id
+                          ? "border-[#104edf] bg-[#104edf] text-white"
+                          : "border-slate-200 bg-white text-[#506080] hover:bg-slate-50"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={downloadSampleCsv}
-                  className="font-semibold text-teal-700 hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#104edf] hover:underline"
                 >
-                  Download Sample CSV Template
+                  <Download className="h-3.5 w-3.5" />
+                  All-Schedules Sample CSV
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold text-slate-600">
-                  Software Preset:
-                </span>
-                {(
-                  [
-                    { id: "auto", label: "Auto-Detect" },
-                    { id: "marg", label: "Marg ERP 9+" },
-                    { id: "busy", label: "BUSY" },
-                    { id: "vyapar", label: "Vyapar" },
-                  ] as const
-                ).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setImportPreset(p.id)}
-                    className={`rounded-lg border px-2.5 py-1 font-semibold transition ${
-                      importPreset === p.id
-                        ? "border-teal-700 bg-teal-700 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
+              {/* Drag & Drop File Zone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleFileDrop}
+                className={`rounded-xl border-2 border-dashed p-5 text-center transition ${
+                  isDragging
+                    ? "border-[#104edf] bg-[#eef4ff]"
+                    : "border-slate-300 bg-slate-50/70"
+                }`}
+              >
+                <Upload className="mx-auto h-6 w-6 text-[#104edf]" />
+                <p className="mt-2 text-xs font-semibold text-[#081d48]">
+                  Drag &amp; drop your <strong>.csv</strong> or{" "}
+                  <strong>.xlsx</strong> stock export here
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#506080]">
+                  Supports OTC, Sch G, H, H1, C/C1, X, Homoeopathic, Ayush &amp;
+                  FSSAI items (up to 2,000 rows)
+                </p>
+                <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-1.5 text-xs font-semibold text-white hover:brightness-95">
+                  Browse File
+                  <input
+                    type="file"
+                    accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    onChange={handleCsvFile}
+                    className="hidden"
+                  />
+                </label>
               </div>
 
-              <input
-                type="file"
-                accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                onChange={handleCsvFile}
-                className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-teal-800 hover:file:bg-teal-100"
-              />
-
               {excelFilename ? (
-                <div className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50/70 px-3.5 py-2.5 text-xs text-teal-900">
+                <div className="flex items-center justify-between rounded-xl border border-blue-200 bg-[#eef4ff] px-3.5 py-2.5 text-xs text-[#081d48]">
                   <span>
                     Loaded Excel file: <strong>{excelFilename}</strong>
                   </span>
@@ -995,51 +1225,91 @@ export function MedicinesManager({
                       setExcelGrid(null);
                       setExcelFilename(null);
                     }}
-                    className="font-semibold text-teal-800 underline"
+                    className="font-semibold text-[#104edf] underline"
                   >
                     Clear
                   </button>
                 </div>
               ) : (
                 <textarea
-                  rows={5}
+                  rows={4}
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
-                  placeholder="Or paste CSV content here (header row: Brand Name,Generic Salt,Manufacturer,...)"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs focus:border-teal-600 focus:bg-white focus:outline-none"
+                  placeholder="Or paste CSV text directly (header row: Brand Name,Generic Salt,Manufacturer,Stock Qty,Schedule,MRP,...)"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs focus:border-[#104edf] focus:bg-white focus:outline-none"
                 />
               )}
 
+              {/* Live Parsed Preview + License Check */}
               {parsedPreview.length > 0 && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                  <p className="font-semibold text-slate-800">
-                    Parsed preview:{" "}
-                    <span className="text-emerald-700">
-                      {validPreviewCount} valid row(s)
-                    </span>{" "}
-                    of {parsedPreview.length}
-                  </p>
-                  <div className="mt-2 max-h-28 overflow-auto rounded-lg border border-slate-200 bg-white">
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-[#f8faff] p-3.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-bold text-[#081d48]">
+                      Parsed preview:{" "}
+                      <span className="text-emerald-700">
+                        {validPreviewCount} valid row(s)
+                      </span>{" "}
+                      of {parsedPreview.length}
+                    </p>
+                    {previewUncoveredCount > 0 ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <AlertTriangle className="h-3 w-3" />
+                        {previewUncoveredCount} schedule(s) missing license
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <ShieldCheck className="h-3 w-3" />
+                        All schedules covered by active licenses
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Schedule badges */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {previewLicenseSummary.map((s) => (
+                      <span
+                        key={s.scheduleType}
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          s.covered
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-amber-200 bg-amber-50 text-amber-800"
+                        }`}
+                      >
+                        {s.scheduleType} ({s.count}) ·{" "}
+                        {s.covered
+                          ? `${s.matchedForm} ✓`
+                          : `Needs ${s.requiredForms[0]}`}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="max-h-36 overflow-auto rounded-lg border border-slate-200 bg-white">
                     <table className="w-full text-left text-[11px]">
-                      <thead className="bg-slate-50 text-slate-500">
+                      <thead className="bg-slate-50 text-[#506080]">
                         <tr>
                           <th className="px-2.5 py-1.5">Brand</th>
-                          <th className="px-2.5 py-1.5">Generic Salt</th>
+                          <th className="px-2.5 py-1.5">Salt</th>
+                          <th className="px-2.5 py-1.5">Schedule</th>
                           <th className="px-2.5 py-1.5">Qty</th>
                           <th className="px-2.5 py-1.5 text-right">MRP</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {parsedPreview.slice(0, 5).map((r, i) => (
+                        {parsedPreview.slice(0, 6).map((r, i) => (
                           <tr key={i}>
-                            <td className="px-2.5 py-1 font-medium">
+                            <td className="px-2.5 py-1.5 font-semibold text-[#081d48]">
                               {r.brandName || "—"}
                             </td>
-                            <td className="px-2.5 py-1 text-slate-600">
+                            <td className="px-2.5 py-1.5 text-[#506080]">
                               {r.genericSalt || "—"}
                             </td>
-                            <td className="px-2.5 py-1">{r.stockQty}</td>
-                            <td className="px-2.5 py-1 text-right font-mono">
+                            <td className="px-2.5 py-1.5 font-mono text-[10px]">
+                              {r.scheduleType}
+                            </td>
+                            <td className="px-2.5 py-1.5 tabular-nums">
+                              {r.stockQty}
+                            </td>
+                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums">
                               ₹{r.mrp}
                             </td>
                           </tr>
@@ -1050,15 +1320,31 @@ export function MedicinesManager({
                 </div>
               )}
 
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={replaceExisting}
-                  onChange={(e) => setReplaceExisting(e.target.checked)}
-                  className="rounded border-slate-300 text-teal-700"
-                />
-                Replace existing stock register before importing
-              </label>
+              {/* Sync Toggles */}
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-[#081d48]">
+                {importMode === "upsert" && (
+                  <label className="flex cursor-pointer items-center gap-2 font-medium">
+                    <input
+                      type="checkbox"
+                      checked={zeroMissing}
+                      onChange={(e) => setZeroMissing(e.target.checked)}
+                      className="rounded border-slate-300 text-[#104edf]"
+                    />
+                    Mark existing medicines <strong>missing</strong> from this
+                    CSV as Out of Stock (Qty = 0)
+                  </label>
+                )}
+                <label className="flex cursor-pointer items-center gap-2 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={strictLicenseCheck}
+                    onChange={(e) => setStrictLicenseCheck(e.target.checked)}
+                    className="rounded border-slate-300 text-[#104edf]"
+                  />
+                  Strictly block import if any drug schedule lacks an active
+                  store license
+                </label>
+              </div>
 
               {error && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
@@ -1066,9 +1352,22 @@ export function MedicinesManager({
                 </div>
               )}
               {importMsg && (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{importMsg}</span>
+                <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <span>{importMsg}</span>
+                  </div>
+                  {importWarnings.length > 0 && (
+                    <p className="text-[11px] font-medium text-amber-800">
+                      License notice:{" "}
+                      {importWarnings
+                        .map(
+                          (w) =>
+                            `${w.scheduleType} (${w.count} item${w.count > 1 ? "s" : ""}, add ${w.requiredForms.join(" / ")})`
+                        )
+                        .join(" · ")}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -1076,7 +1375,7 @@ export function MedicinesManager({
                 <button
                   type="button"
                   onClick={() => setCsvModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
+                  className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-[#081d48] hover:bg-slate-50"
                 >
                   Close
                 </button>
@@ -1084,12 +1383,16 @@ export function MedicinesManager({
                   type="button"
                   onClick={handleCsvImport}
                   disabled={importing || validPreviewCount === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-5 py-2 text-xs font-semibold text-white hover:brightness-95 disabled:opacity-60"
                 >
                   {importing && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   )}
-                  Import {validPreviewCount} Medicine(s)
+                  {importMode === "replace"
+                    ? `Replace All with ${validPreviewCount}`
+                    : importMode === "append"
+                      ? `Add ${validPreviewCount} Medicine(s)`
+                      : `Sync ${validPreviewCount} Medicine(s)`}
                 </button>
               </div>
             </div>

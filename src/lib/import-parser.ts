@@ -1,3 +1,5 @@
+import { normalizeScheduleType } from "./compliance";
+
 export type ImportPreset = "auto" | "marg" | "busy" | "vyapar";
 
 export interface ParsedMedicineRow {
@@ -50,7 +52,7 @@ const PRESET_ALIASES: Record<
     ptr: ["ptr", "p.rate", "purchase rate", "purchase price"],
     ptc: ["ptc", "rate", "sale rate", "sale price"],
     mrp: ["mrp", "max retail"],
-    schedule: ["schedule", "sch"],
+    schedule: ["schedule", "sch", "drug class", "drug type", "license form", "licence form", "form"],
   },
   marg: {
     brand: ["item name", "item", "product", "brand"],
@@ -194,7 +196,7 @@ export function parseTabularRows(
       ptr: cleanNumber(get(ptrIdx, "0")),
       ptc: cleanNumber(get(ptcIdx, "0")),
       mrp: cleanNumber(get(mrpIdx, "0")),
-      scheduleType: get(schedIdx, "Schedule H"),
+      scheduleType: normalizeScheduleType(get(schedIdx, "Schedule H")),
     };
   });
 }

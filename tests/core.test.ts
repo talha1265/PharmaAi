@@ -12,7 +12,10 @@ import {
   formatExpiryMonth,
   formatINR,
   getLicenseValidityState,
+  getRequiredLicenseForms,
   getWeeklyComplianceInfo,
+  isScheduleCoveredByLicenses,
+  normalizeScheduleType,
 } from "../src/lib/compliance";
 import {
   parseCsvToMedicines,
@@ -215,4 +218,48 @@ test("PDF document URL detector identifies PDFs and images accurately", () => {
   assert.equal(isPdfDocumentUrl("/api/media/12"), false);
   assert.equal(isPdfDocumentUrl("https://example.com/scan.png"), false);
   assert.equal(isPdfDocumentUrl(""), false);
+});
+
+test("license-to-drug schedule normalization and coverage checks work accurately", () => {
+  assert.equal(normalizeScheduleType("otc"), "OTC");
+  assert.equal(normalizeScheduleType("SCH H1"), "Schedule H1");
+  assert.equal(normalizeScheduleType("c/c1"), "Schedule C/C1");
+  assert.equal(normalizeScheduleType("sch-x"), "Schedule X");
+  assert.equal(normalizeScheduleType("homeo"), "Homoeopathic");
+  assert.equal(normalizeScheduleType("ayurvedic"), "Ayush / Ayurvedic");
+  assert.equal(normalizeScheduleType("fssai"), "Nutraceutical / FSSAI");
+
+  assert.deepEqual(getRequiredLicenseForms("Schedule H1"), ["Form 20", "Form 20B"]);
+  assert.deepEqual(getRequiredLicenseForms("Schedule C/C1"), ["Form 21", "Form 21B"]);
+  assert.deepEqual(getRequiredLicenseForms("Schedule X"), ["Form 20F", "Form 20G"]);
+  assert.deepEqual(getRequiredLicenseForms("Homoeopathic"), ["Form 20C", "Form 20D"]);
+
+  const storeLicenses = [
+    { formType: "Form 20", expiryDate: "2029-12-31", status: "active" },
+    { formType: "Form 21", expiryDate: "2029-12-31", status: "active" },
+    { formType: "Form 20F", expiryDate: "2020-01-01", status: "expired" },
+  ];
+
+  assert.equal(isScheduleCoveredByLicenses("Schedule H1", storeLicenses).covered, true);
+  assert.equal(isScheduleCoveredByLicenses("Schedule H1", storeLicenses).matchedForm, "Form 20");
+  assert.equal(isScheduleCoveredByLicenses("Schedule C/C1", storeLicenses).covered, true);
+  assert.equal(isScheduleCoveredByLicenses("Schedule C/C1", storeLicenses).matchedForm, "Form 21");
+  // Expired Form 20F does NOT cover Schedule X
+  assert.equal(isScheduleCoveredByLicenses("Schedule X", storeLicenses).covered, false);
+  assert.equal(isScheduleCoveredByLicenses("Homoeopathic", storeLicenses).covered, false);
+});
+
+test("CSV parser normalizes diverse drug schedules across license categories", () => {
+  const csv = [
+    "Brand Name,Generic Salt,Manufacturer,Stock Qty,Schedule,MRP",
+    "Human Mixtard,Insulin,Novo Nordisk,24,C/C1,196.00",
+    "Arnica 30C,Arnica Dilution,SBL,15,Homeo,95.00",
+    "Ketamine Inj,Ketamine,Neon,8,SCH-X,52.00",
+  ].join("\n");
+
+  const parsed = parseCsvToMedicines(csv, "auto");
+  assert.equal(parsed.length, 3);
+  assert.equal(parsed[0].scheduleType, "Schedule C/C1");
+  assert.equal(parsed[1].scheduleType, "Homoeopathic");
+  assert.equal(parsed[2].scheduleType, "Schedule X");
 });
