@@ -27,6 +27,10 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
+  Home,
+  FileCheck2,
+  ClipboardList,
+  Eye,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -79,6 +83,7 @@ export function PublicStorefront({
   const [previewDoc, setPreviewDoc] = useState<DrugLicense | null>(null);
   const [selectedMed, setSelectedMed] = useState<Medicine | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<string>("overview");
 
   const t = dict[lang];
   const weekly = getWeeklyComplianceInfo(store.lastStockSyncedAt);
@@ -110,6 +115,31 @@ export function PublicStorefront({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const sectionIds = [
+      "overview",
+      "pharmacists",
+      "licenses",
+      "stock",
+      "audit",
+    ];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-25% 0px -60% 0px", threshold: 0.05 }
+    );
+    for (const id of sectionIds) {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
   }, []);
 
   async function copyText(key: string, value: string, label: string) {
@@ -208,26 +238,70 @@ export function PublicStorefront({
     setSortBy("name");
   }
 
+  const activeLicenseCount = useMemo(
+    () =>
+      licenses.filter(
+        (l) => getLicenseValidityState(l.expiryDate, l.status) === "active"
+      ).length,
+    [licenses]
+  );
+
+  const onDutyPharmacistCount = useMemo(
+    () => pharmacists.filter((p) => p.isOnDuty).length,
+    [pharmacists]
+  );
+
+  const previewMeta = useMemo(() => {
+    if (!previewDoc) return null;
+    const validity = getLicenseValidityState(
+      previewDoc.expiryDate,
+      previewDoc.status
+    );
+    const daysLeft = getDaysUntilDate(previewDoc.expiryDate);
+    const statusLabel =
+      validity === "active"
+        ? daysLeft !== null && daysLeft > 0
+          ? `Active · ${daysLeft}d left`
+          : "Active"
+        : validity === "expiring_soon"
+          ? `Expiring (${daysLeft}d)`
+          : validity === "renewal_pending"
+            ? "Renewal Pending"
+            : "Expired";
+    const statusTone: "emerald" | "amber" | "rose" =
+      validity === "active"
+        ? "emerald"
+        : validity === "expired"
+          ? "rose"
+          : "amber";
+    return { statusLabel, statusTone };
+  }, [previewDoc]);
+
   return (
     <div
       id="home"
       className="flex min-h-screen flex-col bg-white pb-24 text-[#081d48] md:pb-0"
     >
       {/* Top Regulatory Bar */}
-      <div className="border-b border-slate-200/80 bg-[#f6f8fc] text-[#506080]">
+      <div className="bg-[#081d48] text-slate-200">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1.5 text-[11px] sm:px-6">
-          <span className="truncate font-medium">{t.topDirectiveBadge}</span>
-          <span className="hidden sm:inline">{t.publicAccessNote}</span>
+          <span className="truncate font-medium text-white">
+            {t.topDirectiveBadge}
+          </span>
+          <span className="hidden shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-blue-100 sm:inline">
+            {t.publicAccessNote}
+          </span>
         </div>
       </div>
 
-      {/* AnandPharmacy-Style Clean Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-[74px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      {/* Unified Sticky Header with Pill Navigation */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(8,29,72,0.04)]">
+        <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           {/* Cross + Heart Brand Mark */}
           <a
             href="#home"
-            className="flex min-w-0 items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#081d48] sm:text-xl"
+            onClick={() => setActiveSection("overview")}
+            className="flex min-w-0 items-center gap-2.5"
           >
             <svg
               viewBox="0 0 44 44"
@@ -243,57 +317,88 @@ export function PublicStorefront({
                 d="M22 30L14 22C9 16 17 11 22 17C27 11 35 16 30 22Z"
               />
             </svg>
-            <span className="truncate">
-              {lang === "hi" && store.storeNameHi
-                ? store.storeNameHi
-                : store.storeName}
-            </span>
+            <div className="min-w-0">
+              <p className="truncate text-base font-extrabold tracking-tight text-[#081d48] sm:text-lg">
+                {lang === "hi" && store.storeNameHi
+                  ? store.storeNameHi
+                  : store.storeName}
+              </p>
+              <p className="hidden truncate text-[11px] font-medium text-[#506080] sm:block">
+                {store.city}, {store.state} · {store.fsdaCircularRef}
+              </p>
+            </div>
           </a>
 
-          {/* Center Nav Links */}
-          <nav className="no-print hidden items-center gap-6 text-sm font-semibold text-[#081d48] lg:flex">
-            <a
-              href="#home"
-              className="relative text-[#104edf] after:absolute after:-bottom-1.5 after:left-1/5 after:right-1/5 after:h-[3px] after:rounded-full after:bg-[#104edf]"
-            >
-              {t.navOverview}
-            </a>
-            <a href="#pharmacists" className="transition hover:text-[#104edf]">
-              {t.navPharmacists}
-            </a>
-            <a href="#licenses" className="transition hover:text-[#104edf]">
-              {t.navLicenses}
-            </a>
-            <a href="#stock" className="transition hover:text-[#104edf]">
-              {t.navStock}
-            </a>
-            <a href="#audit" className="transition hover:text-[#104edf]">
-              {t.navAudit}
-            </a>
+          {/* Center Segmented Nav Links */}
+          <nav
+            aria-label="Primary sections"
+            className="no-print hidden items-center gap-0.5 rounded-full border border-slate-200/80 bg-[#f4f7ff] p-1 lg:flex"
+          >
+            {[
+              { id: "overview", label: t.navOverview },
+              { id: "pharmacists", label: t.navPharmacists },
+              { id: "licenses", label: t.navLicenses },
+              { id: "stock", label: t.navStock },
+              { id: "audit", label: t.navAudit },
+            ].map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={() => setActiveSection(item.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    isActive
+                      ? "bg-white text-[#104edf] shadow-xs"
+                      : "text-[#506080] hover:text-[#081d48]"
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
           {/* Right Action Controls */}
           <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setLang(lang === "en" ? "hi" : "en")}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              <span>{lang === "en" ? "हिंदी" : "EN"}</span>
-            </button>
+            {/* Segmented EN / हिंदी Switcher */}
+            <div className="inline-flex h-9 items-center rounded-full border border-slate-200 bg-[#f4f7ff] p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={`rounded-full px-2.5 py-1 transition ${
+                  lang === "en"
+                    ? "bg-white text-[#104edf] shadow-xs"
+                    : "text-[#506080] hover:text-[#081d48]"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("hi")}
+                className={`rounded-full px-2.5 py-1 transition ${
+                  lang === "hi"
+                    ? "bg-white text-[#104edf] shadow-xs"
+                    : "text-[#506080] hover:text-[#081d48]"
+                }`}
+              >
+                हिंदी
+              </button>
+            </div>
 
             <a
               href={`tel:${store.phone.replace(/\s+/g, "")}`}
-              className="no-print hidden h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-4 text-xs font-semibold text-white transition hover:brightness-95 sm:inline-flex"
+              aria-label={t.callNow}
+              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-3 text-xs font-semibold text-white transition hover:brightness-95 sm:px-4"
             >
               <Phone className="h-3.5 w-3.5" />
-              <span>{t.callNow}</span>
+              <span className="hidden sm:inline">{t.callNow}</span>
             </a>
 
             <Link
               href="/admin"
-              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:bg-slate-50"
+              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
             >
               <Lock className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t.adminLogin}</span>
@@ -302,13 +407,21 @@ export function PublicStorefront({
         </div>
       </header>
 
-      {/* Storefront Illustration Banner + Curved White Arch */}
+      {/* Storefront Banner + Curved White Arch */}
       <div className="relative w-full overflow-hidden bg-[#dce8ff]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/pharmacy-storefront.svg"
-          alt={`${store.storeName} storefront illustration`}
-          className="block max-h-[340px] w-full object-cover object-center sm:max-h-[380px]"
+          key={store.heroImageUrl?.trim() || "default-hero"}
+          src={store.heroImageUrl?.trim() || "/images/pharmacy-storefront.svg"}
+          alt={`${store.storeName} storefront`}
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!img.dataset.fallbackApplied) {
+              img.dataset.fallbackApplied = "1";
+              img.src = "/images/pharmacy-storefront.svg";
+            }
+          }}
+          className="block h-[220px] w-full object-cover object-center sm:h-[320px] lg:h-[360px]"
         />
         <svg
           viewBox="0 0 1000 50"
@@ -388,31 +501,39 @@ export function PublicStorefront({
         </div>
       </section>
 
-      <main className="w-full flex-1 bg-[#f7f8fb] py-8">
-        <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
-          {/* Store Compliance Record Strip */}
+      <main className="w-full flex-1 bg-[#f7f8fb] py-8 sm:py-10">
+        <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
+          {/* 1. Store Overview & Live Compliance Snapshot */}
           <section
             id="overview"
-            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
           >
-            <div className="flex flex-col justify-between gap-4 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#081d48]">
-                {weekly.state === "compliant" ? (
-                  <CheckCircle2 className="h-4 w-4 text-[#15803d]" />
-                ) : weekly.state === "due_soon" ? (
-                  <AlertTriangle className="h-4 w-4 text-amber-600" />
-                ) : (
-                  <XCircle className="h-4 w-4 text-red-600" />
-                )}
-                <span>
+            <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold ${
+                    weekly.state === "compliant"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : weekly.state === "due_soon"
+                        ? "border-amber-200 bg-amber-50 text-amber-800"
+                        : "border-rose-200 bg-rose-50 text-rose-800"
+                  }`}
+                >
+                  {weekly.state === "compliant" ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : weekly.state === "due_soon" ? (
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                  ) : (
+                    <XCircle className="h-3.5 w-3.5 text-rose-600" />
+                  )}
                   {weekly.state === "compliant"
                     ? t.compliantLabel
                     : weekly.state === "due_soon"
                       ? t.dueSoonLabel
                       : t.overdueLabel}
                 </span>
-                <span className="text-slate-300">·</span>
-                <span className="font-normal text-[#506080]">
+
+                <span className="text-[#506080]">
                   {t.lastStockSync}:{" "}
                   <strong className="font-semibold text-[#081d48]">
                     {formatIndianDateTime(store.lastStockSyncedAt)}
@@ -430,7 +551,7 @@ export function PublicStorefront({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-[#081d48] hover:bg-slate-50 sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf] sm:inline-flex"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   {t.printSummary}
@@ -438,79 +559,286 @@ export function PublicStorefront({
               </div>
             </div>
 
+            {/* 4-Metric Live Verification Strip */}
+            <div className="grid grid-cols-2 gap-3 border-b border-slate-100 p-4 sm:p-6 lg:grid-cols-4">
+              <a
+                href="#licenses"
+                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+                  {t.heroStatLicenses}
+                </p>
+                <p className="tabular-nums mt-1.5 font-mono text-2xl font-bold text-[#081d48] group-hover:text-[#104edf]">
+                  {activeLicenseCount}/{licenses.length}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-emerald-700">
+                  Form 20 / 21 Active
+                </p>
+              </a>
+
+              <a
+                href="#pharmacists"
+                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+                  {t.heroStatPharmacists}
+                </p>
+                <p className="tabular-nums mt-1.5 font-mono text-2xl font-bold text-[#081d48] group-hover:text-[#104edf]">
+                  {onDutyPharmacistCount}/{pharmacists.length}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#506080]">
+                  {t.onDutyNow}
+                </p>
+              </a>
+
+              <a
+                href="#stock"
+                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+                  {t.heroStatMedicines}
+                </p>
+                <p className="tabular-nums mt-1.5 font-mono text-2xl font-bold text-[#081d48] group-hover:text-[#104edf]">
+                  {stockStats.inStock}/{stockStats.total}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#506080]">
+                  {t.inStock}
+                </p>
+              </a>
+
+              <a
+                href="#audit"
+                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+                  {t.heroStatDistrict}
+                </p>
+                <p className="mt-1.5 truncate text-lg font-bold text-[#081d48] group-hover:text-[#104edf]">
+                  {store.district}
+                </p>
+                <p className="mt-1 truncate text-[11px] font-medium text-[#506080]">
+                  {store.storeType === "hospital"
+                    ? "Hospital Pharmacy"
+                    : "Retail Pharmacy"}
+                </p>
+              </a>
+            </div>
+
             <dl className="grid divide-y divide-slate-100 text-xs sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-              <div className="p-4 sm:px-6">
+              <div className="p-4 sm:px-6 sm:py-5">
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {t.proprietor}
                 </dt>
-                <dd className="mt-1 font-semibold text-[#081d48]">
+                <dd className="mt-1.5 text-sm font-bold text-[#081d48]">
                   {store.proprietorName}
                 </dd>
-                <dd className="mt-0.5 text-[#506080]">
+                <dd className="mt-1 text-[#506080]">
                   {store.constitution}
                   {store.gstin ? ` · GSTIN ${store.gstin}` : ""}
                 </dd>
               </div>
 
-              <div className="p-4 sm:px-6">
+              <div className="p-4 sm:px-6 sm:py-5">
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {t.openingHours}
                 </dt>
-                <dd className="mt-1 font-semibold text-[#081d48]">
+                <dd className="mt-1.5 text-sm font-bold text-[#081d48]">
                   {store.openingHours}
                 </dd>
-                <dd className="mt-0.5 text-[#506080]">
-                  <Clock className="mr-1 inline h-3 w-3 text-slate-400" />
-                  {store.city}
+                <dd className="mt-1 flex items-center gap-1 text-[#506080]">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-[#104edf]" />
+                  <span>
+                    {store.city}, {store.pincode}
+                  </span>
                 </dd>
               </div>
 
-              <div className="p-4 sm:px-6">
+              <div className="p-4 sm:px-6 sm:py-5">
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {t.contact}
                 </dt>
-                <dd className="mt-1 font-semibold text-[#081d48]">
+                <dd className="mt-1.5 text-sm font-bold text-[#081d48]">
                   <a
                     href={`tel:${store.phone.replace(/\s+/g, "")}`}
-                    className="hover:text-[#104edf]"
+                    className="transition hover:text-[#104edf]"
                   >
                     {store.phone}
                   </a>
                 </dd>
                 {store.email && (
-                  <dd className="mt-0.5 break-all text-[#506080]">
-                    <Mail className="mr-1 inline h-3 w-3 text-slate-400" />
-                    {store.email}
+                  <dd className="mt-1 flex items-center gap-1 break-all text-[#506080]">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#104edf]" />
+                    <span>{store.email}</span>
                   </dd>
                 )}
               </div>
 
-              <div className="p-4 sm:px-6">
+              <div className="p-4 sm:px-6 sm:py-5">
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {t.fsdaDivision}
                 </dt>
-                <dd className="mt-1 font-medium leading-snug text-[#081d48]">
+                <dd className="mt-1.5 font-semibold leading-relaxed text-[#081d48]">
                   {store.fsdaDivision}
                 </dd>
               </div>
             </dl>
           </section>
 
-        {/* Licenses & Registered Pharmacists (Registry Panels) */}
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Drug Licenses */}
+          {/* 2. Registered Pharmacists On-Duty */}
           <section
-            id="licenses"
-            className="scroll-mt-20 overflow-hidden rounded-lg border border-zinc-200 bg-white lg:col-span-7"
+            id="pharmacists"
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
           >
-            <div className="border-b border-zinc-200 bg-zinc-50 px-5 py-3">
-              <h2 className="text-sm font-bold text-zinc-900">
-                {t.licensesSectionTitle}
-              </h2>
-              <p className="text-xs text-zinc-500">{t.licensesSectionSub}</p>
+            <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                  <UserCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-[#081d48]">
+                    {t.pharmacistSectionTitle}
+                  </h2>
+                  <p className="text-xs text-[#506080]">
+                    {t.pharmacistSectionSub}
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href="https://uppc.in"
+                target="_blank"
+                rel="noreferrer"
+                className="no-print inline-flex w-fit items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#104edf] transition hover:border-[#104edf]"
+              >
+                {t.verifyUppc}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             </div>
 
-            <div className="divide-y divide-zinc-200">
+            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-6">
+              {pharmacists.map((ph) => {
+                const isCopied = copiedKey === `ph-${ph.id}`;
+                return (
+                  <div
+                    key={ph.id}
+                    className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-4 transition hover:border-slate-300"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={ph.photoUrl || "/images/pharmacist-1.svg"}
+                          alt={ph.fullName}
+                          className="h-full w-full object-cover object-top"
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-bold text-[#081d48] sm:text-base">
+                            {ph.fullName}
+                          </h3>
+                          {ph.isOnDuty && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                              {t.onDutyNow}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="mt-1 text-xs font-medium text-[#506080]">
+                          {ph.qualification}
+                        </p>
+
+                        {ph.isPrimary && (
+                          <span className="mt-2 inline-flex items-center rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#104edf]">
+                            {t.primaryInCharge}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200/70 bg-[#f8faff] p-3 text-xs sm:grid-cols-3">
+                      <div className="col-span-2 sm:col-span-1">
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          {t.uppcReg}
+                        </dt>
+                        <dd className="mt-0.5 flex items-center gap-1">
+                          <span className="font-mono font-bold text-[#081d48]">
+                            {ph.uppcRegNumber}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(
+                                `ph-${ph.id}`,
+                                ph.uppcRegNumber,
+                                "UPPC Registration No."
+                              )
+                            }
+                            className="no-print rounded p-0.5 text-slate-400 hover:bg-white hover:text-[#104edf]"
+                            title={t.copy}
+                          >
+                            {isCopied ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </dd>
+                      </div>
+
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          {t.validTill}
+                        </dt>
+                        <dd className="mt-0.5 font-semibold text-[#081d48]">
+                          {formatIndianDate(ph.regValidUpto)}
+                        </dd>
+                      </div>
+
+                      <div>
+                        <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          {t.dutyShift}
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-[#506080]">
+                          {ph.dutyShift}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* 3. Statutory Drug Licenses (Balanced 2-Column Certificate Cards) */}
+          <section
+            id="licenses"
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
+          >
+            <div className="flex flex-col justify-between gap-2 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-[#081d48]">
+                    {t.licensesSectionTitle}
+                  </h2>
+                  <p className="text-xs text-[#506080]">
+                    {t.licensesSectionSub}
+                  </p>
+                </div>
+              </div>
+
+              <span className="tabular-nums inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                <FileCheck2 className="h-3.5 w-3.5" />
+                {activeLicenseCount}/{licenses.length} Valid
+              </span>
+            </div>
+
+            <div className="grid gap-4 p-4 md:grid-cols-2 sm:p-6">
               {licenses.map((lic) => {
                 const validity = getLicenseValidityState(
                   lic.expiryDate,
@@ -518,699 +846,692 @@ export function PublicStorefront({
                 );
                 const daysLeft = getDaysUntilDate(lic.expiryDate);
                 const isCopied = copiedKey === `lic-${lic.id}`;
+                const statusBadgeText =
+                  validity === "active"
+                    ? daysLeft !== null && daysLeft > 0
+                      ? `Active (${daysLeft}d left)`
+                      : "Active"
+                    : validity === "expiring_soon"
+                      ? `Expiring (${daysLeft}d)`
+                      : validity === "renewal_pending"
+                        ? "Renewal Pending"
+                        : "Expired";
+
                 return (
-                  <div key={lic.id} className="p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <span className="font-mono text-xs font-bold uppercase text-[#15803d]">
+                  <article
+                    key={lic.id}
+                    className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-5 transition hover:border-slate-300"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center rounded-full bg-[#eef4ff] px-3 py-1 font-mono text-xs font-bold uppercase text-[#104edf]">
                           {lic.formType}
                         </span>
-                        <h3 className="mt-0.5 text-sm font-semibold text-zinc-900">
-                          {lic.formTitle}
-                        </h3>
-                      </div>
 
-                      <span className="tabular-nums inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-700">
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${
+                          className={`tabular-nums inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                             validity === "active"
-                              ? "bg-[#15803d]"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                               : validity === "expired"
-                                ? "bg-red-600"
-                                : "bg-amber-500"
+                                ? "border-rose-200 bg-rose-50 text-rose-700"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
                           }`}
-                        />
-                        {validity === "active"
-                          ? daysLeft !== null && daysLeft > 0
-                            ? `Active (${daysLeft}d left)`
-                            : "Active"
-                          : validity === "expiring_soon"
-                            ? `Expiring (${daysLeft}d)`
-                            : validity === "renewal_pending"
-                              ? "Renewal Pending"
-                              : "Expired"}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
-                      <div className="col-span-2 sm:col-span-1">
-                        <p className="text-zinc-400">{t.licenseNumber}</p>
-                        <div className="mt-0.5 flex items-center gap-1.5">
-                          <p className="break-all font-mono font-semibold text-zinc-900">
-                            {lic.licenseNumber}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              copyText(
-                                `lic-${lic.id}`,
-                                lic.licenseNumber,
-                                `${lic.formType} license number`
-                              )
-                            }
-                            className="no-print shrink-0 rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
-                            title={t.copy}
-                          >
-                            {isCopied ? (
-                              <Check className="h-3.5 w-3.5 text-[#15803d]" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-zinc-400">{t.issueDate}</p>
-                        <p className="mt-0.5 font-medium text-zinc-800">
-                          {formatIndianDate(lic.issueDate)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-zinc-400">{t.validUpto}</p>
-                        <p className="mt-0.5 font-medium text-zinc-800">
-                          {formatIndianDate(lic.expiryDate)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
-                      <span>
-                        {t.issuedBy}:{" "}
-                        <span className="text-zinc-700">
-                          {lic.issuingAuthority}
-                        </span>
-                      </span>
-                      {lic.documentUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewDoc(lic)}
-                          className="no-print inline-flex items-center gap-1 font-medium text-[#15803d] hover:underline"
                         >
-                          <FileText className="h-3.5 w-3.5" />
-                          {t.viewCopy}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Registered Pharmacists */}
-          <section
-            id="pharmacists"
-            className="scroll-mt-20 overflow-hidden rounded-lg border border-zinc-200 bg-white lg:col-span-5"
-          >
-            <div className="border-b border-zinc-200 bg-zinc-50 px-5 py-3">
-              <h2 className="text-sm font-bold text-zinc-900">
-                {t.pharmacistSectionTitle}
-              </h2>
-              <p className="text-xs text-zinc-500">{t.pharmacistSectionSub}</p>
-            </div>
-
-            <div className="divide-y divide-zinc-200">
-              {pharmacists.map((ph) => {
-                const isCopied = copiedKey === `ph-${ph.id}`;
-                return (
-                  <div
-                    key={ph.id}
-                    className="flex flex-row items-start gap-4 p-4 sm:p-5"
-                  >
-                    <div className="h-24 w-20 shrink-0 overflow-hidden rounded border border-zinc-200 bg-zinc-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={ph.photoUrl || "/images/pharmacist-1.svg"}
-                        alt={ph.fullName}
-                        className="h-full w-full object-cover object-top"
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-bold text-zinc-900">
-                          {ph.fullName}
-                        </h3>
-                        {ph.isOnDuty && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#15803d]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#15803d]" />
-                            {t.onDutyNow}
-                          </span>
-                        )}
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              validity === "active"
+                                ? "bg-emerald-600"
+                                : validity === "expired"
+                                  ? "bg-rose-600"
+                                  : "bg-amber-500"
+                            }`}
+                          />
+                          {statusBadgeText}
+                        </span>
                       </div>
 
-                      <p className="text-xs text-zinc-600">
-                        {ph.qualification}
-                        {ph.isPrimary ? ` · ${t.primaryInCharge}` : ""}
-                      </p>
+                      <h3 className="mt-3 text-sm font-bold leading-snug text-[#081d48]">
+                        {lic.formTitle}
+                      </h3>
 
-                      <div className="grid grid-cols-1 gap-2 pt-1 text-xs sm:grid-cols-2">
-                        <div>
-                          <p className="text-[11px] text-zinc-400">
-                            {t.uppcReg}
-                          </p>
-                          <div className="flex items-center gap-1">
-                            <p className="font-mono font-semibold text-zinc-900">
-                              {ph.uppcRegNumber}
-                            </p>
+                      <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200/70 bg-[#f8faff] p-3.5 text-xs sm:grid-cols-3">
+                        <div className="col-span-2 sm:col-span-1">
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            {t.licenseNumber}
+                          </dt>
+                          <dd className="mt-1 flex items-center gap-1.5">
+                            <span className="break-all font-mono font-bold text-[#081d48]">
+                              {lic.licenseNumber}
+                            </span>
                             <button
                               type="button"
                               onClick={() =>
                                 copyText(
-                                  `ph-${ph.id}`,
-                                  ph.uppcRegNumber,
-                                  "UPPC Registration No."
+                                  `lic-${lic.id}`,
+                                  lic.licenseNumber,
+                                  `${lic.formType} license number`
                                 )
                               }
-                              className="no-print rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                              className="no-print shrink-0 rounded p-1 text-slate-400 hover:bg-white hover:text-[#104edf]"
                               title={t.copy}
                             >
                               {isCopied ? (
-                                <Check className="h-3 w-3 text-[#15803d]" />
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
                               ) : (
-                                <Copy className="h-3 w-3" />
+                                <Copy className="h-3.5 w-3.5" />
                               )}
                             </button>
-                          </div>
+                          </dd>
                         </div>
-                        <div>
-                          <p className="text-[11px] text-zinc-400">
-                            {t.validTill}
-                          </p>
-                          <p className="font-medium text-zinc-800">
-                            {formatIndianDate(ph.regValidUpto)}
-                          </p>
-                        </div>
-                      </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-zinc-500">
-                        <span>{ph.dutyShift}</span>
-                        <a
-                          href="https://uppc.in"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="no-print inline-flex items-center gap-1 font-medium text-[#15803d] hover:underline"
-                        >
-                          {t.verifyUppc}
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            {t.issueDate}
+                          </dt>
+                          <dd className="mt-1 font-semibold text-[#081d48]">
+                            {formatIndianDate(lic.issueDate)}
+                          </dd>
+                        </div>
+
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            {t.validUpto}
+                          </dt>
+                          <dd className="mt-1 font-semibold text-[#081d48]">
+                            {formatIndianDate(lic.expiryDate)}
+                          </dd>
+                        </div>
+                      </dl>
                     </div>
-                  </div>
+
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs">
+                      <span className="min-w-0 flex-1 text-[#506080]">
+                        {t.issuedBy}:{" "}
+                        <span className="font-medium text-[#081d48]">
+                          {lic.issuingAuthority}
+                        </span>
+                      </span>
+
+                      {lic.documentUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewDoc(lic)}
+                          className="no-print inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-1.5 text-xs font-semibold text-white transition hover:brightness-95"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          {t.viewCopy}
+                        </button>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-500">
+                          <FileText className="h-3 w-3" />
+                          Scan Pending
+                        </span>
+                      )}
+                    </div>
+                  </article>
                 );
               })}
             </div>
           </section>
-        </div>
 
-        {/* Medicine Stock Register */}
-        <section
-          id="stock"
-          className="scroll-mt-20 overflow-hidden rounded-lg border border-zinc-200 bg-white"
-        >
-          <div className="border-b border-zinc-200 bg-zinc-50 px-4 py-3.5 sm:px-6">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-sm font-bold text-zinc-900 sm:text-base">
-                  {t.stockSectionTitle}
-                </h2>
-                <p className="text-xs text-zinc-500">{t.stockSectionSub}</p>
-              </div>
-
-              <a
-                href="/api/public/stock-csv"
-                className="no-print inline-flex h-8 w-fit items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-              >
-                <Download className="h-3.5 w-3.5 text-zinc-500" />
-                {t.exportCsv}
-              </a>
-            </div>
-          </div>
-
-          <div className="border-b border-zinc-200 p-4 sm:px-6">
-            {/* Simple Status Filter Tabs */}
-            <div className="no-print no-scrollbar -mx-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-4 text-xs sm:mx-0 sm:flex-wrap sm:px-0">
-              {[
-                { id: "all", label: `${t.allStatuses} (${stockStats.total})` },
-                {
-                  id: "in_stock",
-                  label: `${t.inStock} (${stockStats.inStock})`,
-                },
-                {
-                  id: "low_stock",
-                  label: `${t.lowStock} (${stockStats.lowStock})`,
-                },
-                {
-                  id: "out_of_stock",
-                  label: `${t.outOfStock} (${stockStats.outOfStock})`,
-                },
-              ].map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setStatusFilter(chip.id)}
-                  className={`tabular-nums shrink-0 rounded-md border px-3 py-1.5 font-medium transition ${
-                    statusFilter === chip.id
-                      ? "border-zinc-900 bg-zinc-900 text-white"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Search & Filters */}
-            <div className="no-print mt-3 grid gap-2.5 sm:grid-cols-12 sm:gap-3">
-              <div className="relative sm:col-span-5">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="w-full rounded-md border border-zinc-300 bg-white py-2 pl-9 pr-8 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#15803d] focus:outline-none"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-700"
-                    aria-label="Clear search"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 sm:col-span-4">
-                <select
-                  value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 focus:border-[#15803d] focus:outline-none"
-                >
-                  <option value="all">{t.allCategories}</option>
-                  {categories.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={scheduleFilter}
-                  onChange={(e) => setScheduleFilter(e.target.value)}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 focus:border-[#15803d] focus:outline-none"
-                >
-                  <option value="all">{t.allSchedules}</option>
-                  {schedules.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex gap-2 sm:col-span-3">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-700 focus:border-[#15803d] focus:outline-none"
-                >
-                  <option value="name">{t.sortName}</option>
-                  <option value="mrp_asc">{t.sortMrpAsc}</option>
-                  <option value="mrp_desc">{t.sortMrpDesc}</option>
-                  <option value="qty_desc">{t.sortQtyDesc}</option>
-                </select>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    title={t.clearFilters}
-                    className="inline-flex shrink-0 items-center justify-center rounded-md border border-zinc-300 bg-white px-2.5 text-zinc-600 hover:bg-zinc-50"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <p className="tabular-nums mt-3 text-xs text-zinc-500">
-              {t.showingResults}{" "}
-              <span className="font-semibold text-zinc-800">
-                {filteredMedicines.length}
-              </span>{" "}
-              {t.of}{" "}
-              <span className="font-semibold text-zinc-800">
-                {medicines.length}
-              </span>{" "}
-              {t.items}
-            </p>
-          </div>
-
-          {/* Desktop Table */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                  <th className="px-6 py-3">{t.brandName}</th>
-                  <th className="px-4 py-3">{t.genericSalt}</th>
-                  <th className="px-4 py-3">{t.manufacturer}</th>
-                  <th className="px-4 py-3">{t.schedule}</th>
-                  <th className="px-4 py-3">{t.availability}</th>
-                  {showPtrPtc && (
-                    <>
-                      <th className="px-4 py-3 text-right">{t.ptr}</th>
-                      <th className="px-4 py-3 text-right">{t.ptc}</th>
-                    </>
-                  )}
-                  <th className="px-6 py-3 text-right">{t.mrp}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {paginatedMedicines.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={showPtrPtc ? 8 : 6}
-                      className="px-6 py-12 text-center"
-                    >
-                      <p className="text-sm text-zinc-500">
-                        {t.noMedicinesFound}
-                      </p>
-                      {hasActiveFilters && (
-                        <button
-                          type="button"
-                          onClick={clearFilters}
-                          className="mt-3 rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-                        >
-                          {t.clearFilters}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedMedicines.map((med) => (
-                    <tr
-                      key={med.id}
-                      onClick={() => setSelectedMed(med)}
-                      className="cursor-pointer transition hover:bg-zinc-50"
-                    >
-                      <td className="px-6 py-3.5">
-                        <p className="font-semibold text-zinc-900">
-                          {med.brandName}
-                        </p>
-                        <p className="text-xs text-zinc-500">
-                          {med.dosageForm} · {med.packSize}
-                          {med.expiryMonth
-                            ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
-                            : ""}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-zinc-700">
-                        {med.genericSalt}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-zinc-500">
-                        {med.manufacturer}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-block rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
-                          {med.scheduleType}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="tabular-nums inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                              med.stockStatus === "in_stock"
-                                ? "bg-[#15803d]"
-                                : med.stockStatus === "low_stock"
-                                  ? "bg-amber-500"
-                                  : "bg-red-600"
-                            }`}
-                          />
-                          {med.stockStatus === "in_stock"
-                            ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
-                            : med.stockStatus === "low_stock"
-                              ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
-                              : t.outOfStock}
-                        </span>
-                      </td>
-                      {showPtrPtc && (
-                        <>
-                          <td className="tabular-nums px-4 py-3.5 text-right font-mono text-xs text-zinc-600">
-                            {formatINR(med.ptr)}
-                          </td>
-                          <td className="tabular-nums px-4 py-3.5 text-right font-mono text-xs font-medium text-zinc-800">
-                            {formatINR(med.ptc)}
-                          </td>
-                        </>
-                      )}
-                      <td className="tabular-nums px-6 py-3.5 text-right font-mono text-sm font-semibold text-zinc-900">
-                        {formatINR(med.mrp)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Cards */}
-          <div className="divide-y divide-zinc-100 md:hidden">
-            {paginatedMedicines.length === 0 ? (
-              <div className="p-8 text-center">
-                <p className="text-sm text-zinc-500">{t.noMedicinesFound}</p>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="mt-3 rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700"
-                  >
-                    {t.clearFilters}
-                  </button>
-                )}
-              </div>
-            ) : (
-              paginatedMedicines.map((med) => (
-                <button
-                  key={med.id}
-                  type="button"
-                  onClick={() => setSelectedMed(med)}
-                  className="block w-full space-y-2 p-4 text-left active:bg-zinc-50"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-zinc-900">
-                        {med.brandName}
-                      </p>
-                      <p className="mt-0.5 text-xs text-zinc-600">
-                        {med.genericSalt}
-                      </p>
-                    </div>
-                    <p className="tabular-nums shrink-0 font-mono text-sm font-semibold text-zinc-900">
-                      {formatINR(med.mrp)}
+          {/* 4. Medicine Stock Register */}
+          <section
+            id="stock"
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
+          >
+            <div className="border-b border-slate-200/80 bg-[#f8faff] px-4 py-4 sm:px-6">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                    <Package className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-[#081d48]">
+                      {t.stockSectionTitle}
+                    </h2>
+                    <p className="text-xs text-[#506080]">
+                      {t.stockSectionSub}
                     </p>
                   </div>
+                </div>
 
-                  {showPtrPtc && (
-                    <div className="tabular-nums flex items-center gap-3 font-mono text-[11px] text-zinc-500">
-                      <span>PTR {formatINR(med.ptr)}</span>
-                      <span>·</span>
-                      <span>PTC {formatINR(med.ptc)}</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
-                    <span className="truncate">
-                      {med.manufacturer} · {med.scheduleType}
-                    </span>
-                    <span className="tabular-nums inline-flex shrink-0 items-center gap-1.5 font-medium text-zinc-700">
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          med.stockStatus === "in_stock"
-                            ? "bg-[#15803d]"
-                            : med.stockStatus === "low_stock"
-                              ? "bg-amber-500"
-                              : "bg-red-600"
-                        }`}
-                      />
-                      {med.stockStatus === "out_of_stock"
-                        ? t.outOfStock
-                        : `${med.stockQty} ${med.stockUnit}`}
-                    </span>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-
-          {/* Pagination */}
-          {filteredMedicines.length > 0 && (
-            <div className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs sm:px-6">
-              <div className="flex items-center gap-2 text-zinc-500">
-                <span>Rows:</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => setPageSize(Number(e.target.value))}
-                  className="rounded border border-zinc-300 bg-white px-2 py-1 text-xs font-medium text-zinc-700"
+                <a
+                  href="/api/public/stock-csv"
+                  className="no-print inline-flex h-9 w-fit items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
                 >
-                  <option value={10}>10</option>
-                  <option value={25}>25</option>
-                  <option value={50}>50</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="tabular-nums text-zinc-500">
-                  Page <strong className="text-zinc-800">{safePage}</strong> /{" "}
-                  {totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  {t.previous}
-                </button>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex h-8 items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
-                >
-                  {t.next}
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
+                  <Download className="h-3.5 w-3.5 text-[#104edf]" />
+                  {t.exportCsv}
+                </a>
               </div>
             </div>
-          )}
-        </section>
 
-        {/* Weekly Audit Log */}
-        <section
-          id="audit"
-          className="scroll-mt-20 overflow-hidden rounded-lg border border-zinc-200 bg-white"
-        >
-          <div className="border-b border-zinc-200 bg-zinc-50 px-5 py-3">
-            <h2 className="text-sm font-bold text-zinc-900">
-              {t.auditSectionTitle}
-            </h2>
-            <p className="text-xs text-zinc-500">{t.auditSectionSub}</p>
-          </div>
-
-          <div className="divide-y divide-zinc-100 px-5">
-            {auditLogs.slice(0, 6).map((log) => (
-              <div
-                key={log.id}
-                className="flex flex-col justify-between gap-1 py-3 text-xs sm:flex-row sm:items-center"
-              >
-                <span className="text-zinc-800">{log.summary}</span>
-                <span className="tabular-nums shrink-0 font-mono text-[11px] text-zinc-500">
-                  {formatIndianDateTime(log.createdAt)}
-                </span>
+            <div className="border-b border-slate-200/80 p-4 sm:px-6">
+              {/* Availability Filter Pills */}
+              <div className="no-print no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 text-xs sm:mx-0 sm:flex-wrap sm:px-0">
+                {[
+                  { id: "all", label: `${t.allStatuses} (${stockStats.total})` },
+                  {
+                    id: "in_stock",
+                    label: `${t.inStock} (${stockStats.inStock})`,
+                  },
+                  {
+                    id: "low_stock",
+                    label: `${t.lowStock} (${stockStats.lowStock})`,
+                  },
+                  {
+                    id: "out_of_stock",
+                    label: `${t.outOfStock} (${stockStats.outOfStock})`,
+                  },
+                ].map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setStatusFilter(chip.id)}
+                    className={`tabular-nums shrink-0 rounded-full border px-3.5 py-1.5 font-semibold transition ${
+                      statusFilter === chip.id
+                        ? "border-[#104edf] bg-[#104edf] text-white shadow-xs"
+                        : "border-slate-200 bg-white text-[#506080] hover:border-[#104edf]/40 hover:text-[#081d48]"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
+
+              {/* Search & Filters */}
+              <div className="no-print mt-3 grid gap-2.5 sm:grid-cols-12 sm:gap-3">
+                <div className="relative sm:col-span-5">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t.searchPlaceholder}
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-8 text-sm text-[#081d48] placeholder:text-slate-400 focus:border-[#104edf] focus:outline-none"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-[#081d48]"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 sm:col-span-4">
+                  <select
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-[#081d48] focus:border-[#104edf] focus:outline-none"
+                  >
+                    <option value="all">{t.allCategories}</option>
+                    {categories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={scheduleFilter}
+                    onChange={(e) => setScheduleFilter(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-[#081d48] focus:border-[#104edf] focus:outline-none"
+                  >
+                    <option value="all">{t.allSchedules}</option>
+                    {schedules.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex gap-2 sm:col-span-3">
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as SortOption)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-[#081d48] focus:border-[#104edf] focus:outline-none"
+                  >
+                    <option value="name">{t.sortName}</option>
+                    <option value="mrp_asc">{t.sortMrpAsc}</option>
+                    <option value="mrp_desc">{t.sortMrpDesc}</option>
+                    <option value="qty_desc">{t.sortQtyDesc}</option>
+                  </select>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      title={t.clearFilters}
+                      className="inline-flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-[#506080] hover:border-[#104edf] hover:text-[#104edf]"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <p className="tabular-nums mt-3 text-xs text-[#506080]">
+                {t.showingResults}{" "}
+                <span className="font-bold text-[#081d48]">
+                  {filteredMedicines.length}
+                </span>{" "}
+                {t.of}{" "}
+                <span className="font-bold text-[#081d48]">
+                  {medicines.length}
+                </span>{" "}
+                {t.items}
+              </p>
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200/80 bg-[#f8faff] text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+                    <th className="px-6 py-3.5">{t.brandName}</th>
+                    <th className="px-4 py-3.5">{t.genericSalt}</th>
+                    <th className="px-4 py-3.5">{t.manufacturer}</th>
+                    <th className="px-4 py-3.5">{t.schedule}</th>
+                    <th className="px-4 py-3.5">{t.availability}</th>
+                    {showPtrPtc && (
+                      <>
+                        <th className="px-4 py-3.5 text-right">{t.ptr}</th>
+                        <th className="px-4 py-3.5 text-right">{t.ptc}</th>
+                      </>
+                    )}
+                    <th className="px-6 py-3.5 text-right">{t.mrp}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {paginatedMedicines.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={showPtrPtc ? 8 : 6}
+                        className="px-6 py-12 text-center"
+                      >
+                        <p className="text-sm text-[#506080]">
+                          {t.noMedicinesFound}
+                        </p>
+                        {hasActiveFilters && (
+                          <button
+                            type="button"
+                            onClick={clearFilters}
+                            className="mt-3 rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-[#104edf] hover:bg-blue-50"
+                          >
+                            {t.clearFilters}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedMedicines.map((med) => (
+                      <tr
+                        key={med.id}
+                        onClick={() => setSelectedMed(med)}
+                        className="cursor-pointer transition hover:bg-[#f8faff]"
+                      >
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-[#081d48]">
+                            {med.brandName}
+                          </p>
+                          <p className="text-xs text-[#506080]">
+                            {med.dosageForm} · {med.packSize}
+                            {med.expiryMonth
+                              ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
+                              : ""}
+                          </p>
+                        </td>
+                        <td className="px-4 py-4 text-xs font-medium text-[#081d48]">
+                          {med.genericSalt}
+                        </td>
+                        <td className="px-4 py-4 text-xs text-[#506080]">
+                          {med.manufacturer}
+                        </td>
+                        <td className="px-4 py-4">
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                              med.scheduleType === "OTC"
+                                ? "border-slate-200 bg-slate-50 text-[#506080]"
+                                : med.scheduleType.includes("H1") ||
+                                    med.scheduleType.includes("X")
+                                  ? "border-rose-200 bg-rose-50 text-rose-700"
+                                  : "border-blue-200 bg-[#eef4ff] text-[#104edf]"
+                            }`}
+                          >
+                            {med.scheduleType}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4">
+                          <span
+                            className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              med.stockStatus === "in_stock"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : med.stockStatus === "low_stock"
+                                  ? "bg-amber-50 text-amber-800"
+                                  : "bg-rose-50 text-rose-700"
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                med.stockStatus === "in_stock"
+                                  ? "bg-emerald-600"
+                                  : med.stockStatus === "low_stock"
+                                    ? "bg-amber-500"
+                                    : "bg-rose-600"
+                              }`}
+                            />
+                            {med.stockStatus === "in_stock"
+                              ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
+                              : med.stockStatus === "low_stock"
+                                ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
+                                : t.outOfStock}
+                          </span>
+                        </td>
+                        {showPtrPtc && (
+                          <>
+                            <td className="tabular-nums px-4 py-4 text-right font-mono text-xs text-[#506080]">
+                              {formatINR(med.ptr)}
+                            </td>
+                            <td className="tabular-nums px-4 py-4 text-right font-mono text-xs font-semibold text-[#081d48]">
+                              {formatINR(med.ptc)}
+                            </td>
+                          </>
+                        )}
+                        <td className="tabular-nums px-6 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
+                          {formatINR(med.mrp)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {paginatedMedicines.length === 0 ? (
+                <div className="p-8 text-center">
+                  <p className="text-sm text-[#506080]">
+                    {t.noMedicinesFound}
+                  </p>
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="mt-3 rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-[#104edf]"
+                    >
+                      {t.clearFilters}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                paginatedMedicines.map((med) => (
+                  <button
+                    key={med.id}
+                    type="button"
+                    onClick={() => setSelectedMed(med)}
+                    className="block w-full space-y-2.5 p-4 text-left active:bg-[#f8faff]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-[#081d48]">
+                          {med.brandName}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#506080]">
+                          {med.genericSalt}
+                        </p>
+                      </div>
+                      <span className="tabular-nums shrink-0 rounded-lg bg-[#f4f7ff] px-2.5 py-1 font-mono text-sm font-bold text-[#081d48]">
+                        {formatINR(med.mrp)}
+                      </span>
+                    </div>
+
+                    {showPtrPtc && (
+                      <div className="tabular-nums flex items-center gap-3 font-mono text-[11px] text-[#506080]">
+                        <span>PTR {formatINR(med.ptr)}</span>
+                        <span>·</span>
+                        <span>PTC {formatINR(med.ptc)}</span>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#506080]">
+                      <span className="truncate">
+                        {med.manufacturer} · {med.scheduleType}
+                      </span>
+                      <span
+                        className={`tabular-nums inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          med.stockStatus === "in_stock"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : med.stockStatus === "low_stock"
+                              ? "bg-amber-50 text-amber-800"
+                              : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            med.stockStatus === "in_stock"
+                              ? "bg-emerald-600"
+                              : med.stockStatus === "low_stock"
+                                ? "bg-amber-500"
+                                : "bg-rose-600"
+                          }`}
+                        />
+                        {med.stockStatus === "out_of_stock"
+                          ? t.outOfStock
+                          : `${med.stockQty} ${med.stockUnit}`}
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            {/* Pagination */}
+            {filteredMedicines.length > 0 && (
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 bg-[#f8faff] px-4 py-3 text-xs sm:px-6">
+                <div className="flex items-center gap-2 text-[#506080]">
+                  <span>Rows:</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => setPageSize(Number(e.target.value))}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#081d48]"
+                  >
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="tabular-nums text-[#506080]">
+                    Page <strong className="text-[#081d48]">{safePage}</strong> /{" "}
+                    {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf] disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    {t.previous}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf] disabled:opacity-40"
+                  >
+                    {t.next}
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* 5. Weekly Audit Log */}
+          <section
+            id="audit"
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
+          >
+            <div className="flex items-start gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:px-6">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                <ClipboardList className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#081d48]">
+                  {t.auditSectionTitle}
+                </h2>
+                <p className="text-xs text-[#506080]">{t.auditSectionSub}</p>
+              </div>
+            </div>
+
+            <div className="divide-y divide-slate-100 px-5 sm:px-6">
+              {auditLogs.slice(0, 6).map((log) => (
+                <div
+                  key={log.id}
+                  className="flex flex-col justify-between gap-1.5 py-3.5 text-xs sm:flex-row sm:items-center"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#104edf]" />
+                    <span className="font-medium text-[#081d48]">
+                      {log.summary}
+                    </span>
+                  </div>
+                  <span className="tabular-nums shrink-0 pl-4 font-mono text-[11px] text-[#506080] sm:pl-0">
+                    {formatIndianDateTime(log.createdAt)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </main>
 
-      {/* Plain, Authentic Light Store Footer (No Dark SaaS Columns) */}
-      <footer className="mt-8 border-t border-zinc-200 bg-white text-xs text-zinc-600">
-        <div className="mx-auto max-w-6xl space-y-4 px-4 py-7 sm:px-6">
-          <div className="flex flex-col justify-between gap-4 border-b border-zinc-100 pb-5 sm:flex-row sm:items-center">
+      {/* Clean Store Footer */}
+      <footer className="border-t border-slate-200 bg-white text-xs text-[#506080]">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center">
             <div>
-              <p className="font-bold text-zinc-900">
+              <p className="text-sm font-bold text-[#081d48]">
                 {lang === "hi" && store.storeNameHi
                   ? store.storeNameHi
                   : store.storeName}
               </p>
-              <p className="mt-0.5 text-zinc-500">
+              <p className="mt-1 text-[#506080]">
                 {store.addressLine1}, {store.city}, {store.district} –{" "}
                 {store.pincode} · {store.phone}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium text-zinc-700">
-              <a href="#licenses" className="hover:text-[#15803d]">
-                {t.navLicenses}
-              </a>
-              <a href="#pharmacists" className="hover:text-[#15803d]">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-[#081d48]">
+              <a href="#pharmacists" className="hover:text-[#104edf]">
                 {t.navPharmacists}
               </a>
-              <a href="#stock" className="hover:text-[#15803d]">
+              <a href="#licenses" className="hover:text-[#104edf]">
+                {t.navLicenses}
+              </a>
+              <a href="#stock" className="hover:text-[#104edf]">
                 {t.navStock}
               </a>
-              <a href="/api/public/stock-csv" className="hover:text-[#15803d]">
+              <a href="/api/public/stock-csv" className="hover:text-[#104edf]">
                 {t.exportCsv}
               </a>
-              <Link href="/admin" className="no-print hover:text-[#15803d]">
+              <Link href="/admin" className="no-print hover:text-[#104edf]">
                 {t.adminLogin}
               </Link>
             </div>
           </div>
 
-          <div className="space-y-1 text-[11px] leading-relaxed text-zinc-500">
-            <p className="font-semibold text-zinc-700">{t.disclaimerTitle}</p>
+          <div className="space-y-1 text-[11px] leading-relaxed text-[#506080]">
+            <p className="font-bold text-[#081d48]">{t.disclaimerTitle}</p>
             <p>{t.disclaimerBody}</p>
           </div>
         </div>
       </footer>
 
-      {/* Mobile Bottom Nav (Large h-6 w-6 icons) */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-zinc-200 bg-white px-2 py-2 md:hidden">
-        <a
-          href="#licenses"
-          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-zinc-600 active:text-[#15803d]"
-        >
-          <ShieldCheck className="h-6 w-6 text-zinc-700" />
-          <span>{t.navLicenses}</span>
-        </a>
-        <a
-          href="#pharmacists"
-          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-zinc-600 active:text-[#15803d]"
-        >
-          <UserCheck className="h-6 w-6 text-zinc-700" />
-          <span>{t.navPharmacists}</span>
-        </a>
-        <a
-          href="#stock"
-          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-zinc-600 active:text-[#15803d]"
-        >
-          <Package className="h-6 w-6 text-zinc-700" />
-          <span>{t.navStock}</span>
-        </a>
+      {/* Mobile Bottom Nav (Large h-6 w-6 icons, active indicator) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 rounded-t-2xl border-t border-slate-200 bg-white/95 px-1.5 py-2 backdrop-blur-md shadow-[0_-6px_24px_rgba(8,29,72,0.08)] md:hidden"
+      >
+        {[
+          {
+            id: "overview",
+            href: "#overview",
+            label: lang === "hi" ? "मुख्य" : "Home",
+            icon: <Home className="h-6 w-6" />,
+          },
+          {
+            id: "pharmacists",
+            href: "#pharmacists",
+            label: lang === "hi" ? "स्टाफ" : "Staff",
+            icon: <UserCheck className="h-6 w-6" />,
+          },
+          {
+            id: "licenses",
+            href: "#licenses",
+            label: lang === "hi" ? "लाइसेंस" : "License",
+            icon: <ShieldCheck className="h-6 w-6" />,
+          },
+          {
+            id: "stock",
+            href: "#stock",
+            label: lang === "hi" ? "स्टॉक" : "Stock",
+            icon: <Package className="h-6 w-6" />,
+          },
+        ].map((item) => {
+          const isActive = activeSection === item.id;
+          return (
+            <a
+              key={item.id}
+              href={item.href}
+              onClick={() => setActiveSection(item.id)}
+              className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition ${
+                isActive
+                  ? "bg-[#eef4ff] text-[#104edf]"
+                  : "text-[#506080] active:bg-slate-50"
+              }`}
+            >
+              {item.icon}
+              <span className="truncate">{item.label}</span>
+            </a>
+          );
+        })}
+
         <button
           type="button"
           onClick={() => setShowQrModal(true)}
-          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-[#15803d]"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold text-[#104edf] active:bg-[#eef4ff]"
         >
           <QrCode className="h-6 w-6" />
-          <span>QR Code</span>
+          <span>QR</span>
         </button>
       </nav>
 
       {/* Medicine Detail Modal */}
       {selectedMed && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/50 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#081d48]/60 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => setSelectedMed(null)}
         >
           <div
-            className="animate-modal-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-xl border border-zinc-200 bg-white p-5 shadow-xl sm:rounded-lg sm:p-6"
+            className="animate-modal-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-zinc-100 pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
-                <span className="font-mono text-[11px] font-semibold uppercase text-zinc-500">
+                <span className="inline-flex rounded-full bg-[#eef4ff] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-[#104edf]">
                   {selectedMed.scheduleType}
                 </span>
-                <h3 className="mt-1 text-lg font-bold text-zinc-900">
+                <h3 className="mt-1.5 text-lg font-bold text-[#081d48]">
                   {selectedMed.brandName}
                 </h3>
-                <p className="text-xs text-zinc-600">
+                <p className="text-xs font-medium text-[#506080]">
                   {selectedMed.genericSalt}
                 </p>
               </div>
@@ -1224,11 +1545,11 @@ export function PublicStorefront({
                       "Medicine details"
                     )
                   }
-                  className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                  className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#104edf]"
                   title={t.copy}
                 >
                   {copiedKey === `med-${selectedMed.id}` ? (
-                    <Check className="h-4 w-4 text-[#15803d]" />
+                    <Check className="h-4 w-4 text-emerald-600" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
@@ -1236,56 +1557,68 @@ export function PublicStorefront({
                 <button
                   type="button"
                   onClick={() => setSelectedMed(null)}
-                  className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                  className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#081d48]"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-4 text-xs">
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200/80 bg-[#f8faff] p-4 text-xs">
               <div>
-                <p className="text-zinc-400">{t.manufacturer}</p>
-                <p className="mt-0.5 font-medium text-zinc-900">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.manufacturer}
+                </p>
+                <p className="mt-0.5 font-semibold text-[#081d48]">
                   {selectedMed.manufacturer}
                 </p>
               </div>
               <div>
-                <p className="text-zinc-400">{t.category}</p>
-                <p className="mt-0.5 font-medium text-zinc-900">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.category}
+                </p>
+                <p className="mt-0.5 font-semibold text-[#081d48]">
                   {selectedMed.category}
                 </p>
               </div>
               <div>
-                <p className="text-zinc-400">{t.dosageForm}</p>
-                <p className="mt-0.5 font-medium text-zinc-900">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.dosageForm}
+                </p>
+                <p className="mt-0.5 font-semibold text-[#081d48]">
                   {selectedMed.dosageForm}
                 </p>
               </div>
               <div>
-                <p className="text-zinc-400">{t.packSize}</p>
-                <p className="mt-0.5 font-medium text-zinc-900">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.packSize}
+                </p>
+                <p className="mt-0.5 font-semibold text-[#081d48]">
                   {selectedMed.packSize}
                 </p>
               </div>
               <div>
-                <p className="text-zinc-400">{t.batchNumber}</p>
-                <p className="mt-0.5 font-mono font-semibold text-zinc-900">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.batchNumber}
+                </p>
+                <p className="mt-0.5 font-mono font-bold text-[#081d48]">
                   {selectedMed.batchNumber || "—"}
                 </p>
               </div>
               <div>
-                <p className="text-zinc-400">{t.expiryDate}</p>
-                <p className="mt-0.5 font-medium text-zinc-900">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.expiryDate}
+                </p>
+                <p className="mt-0.5 font-semibold text-[#081d48]">
                   {formatExpiryMonth(selectedMed.expiryMonth)}
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white p-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-4">
               <div>
-                <p className="text-xs text-zinc-500">{t.availability}</p>
-                <p className="tabular-nums text-sm font-semibold text-zinc-900">
+                <p className="text-xs text-[#506080]">{t.availability}</p>
+                <p className="tabular-nums text-sm font-bold text-[#081d48]">
                   {selectedMed.stockStatus === "out_of_stock"
                     ? t.outOfStock
                     : `${selectedMed.stockQty} ${selectedMed.stockUnit}`}
@@ -1296,29 +1629,29 @@ export function PublicStorefront({
                 {showPtrPtc && (
                   <>
                     <div>
-                      <p className="text-[11px] text-zinc-400">{t.ptr}</p>
-                      <p className="tabular-nums font-mono text-xs text-zinc-700">
+                      <p className="text-[11px] text-slate-400">{t.ptr}</p>
+                      <p className="tabular-nums font-mono text-xs text-[#506080]">
                         {formatINR(selectedMed.ptr)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] text-zinc-400">{t.ptc}</p>
-                      <p className="tabular-nums font-mono text-xs font-medium text-zinc-800">
+                      <p className="text-[11px] text-slate-400">{t.ptc}</p>
+                      <p className="tabular-nums font-mono text-xs font-semibold text-[#081d48]">
                         {formatINR(selectedMed.ptc)}
                       </p>
                     </div>
                   </>
                 )}
                 <div>
-                  <p className="text-[11px] text-zinc-400">{t.mrp}</p>
-                  <p className="tabular-nums font-mono text-lg font-bold text-zinc-900">
+                  <p className="text-[11px] text-slate-400">{t.mrp}</p>
+                  <p className="tabular-nums font-mono text-lg font-bold text-[#104edf]">
                     {formatINR(selectedMed.mrp)}
                   </p>
                 </div>
               </div>
             </div>
 
-            <p className="mt-3 text-xs text-zinc-500">
+            <p className="mt-3 text-xs text-[#506080]">
               {selectedMed.scheduleType === "OTC"
                 ? t.otcNote
                 : t.prescriptionNote}
@@ -1330,38 +1663,38 @@ export function PublicStorefront({
       {/* Counter QR Modal */}
       {showQrModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/50 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#081d48]/60 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => setShowQrModal(false)}
         >
           <div
-            className="animate-modal-in w-full max-w-md rounded-t-xl border border-zinc-200 bg-white p-5 shadow-xl sm:rounded-lg sm:p-6"
+            className="animate-modal-in w-full max-w-md rounded-t-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-mono text-xs text-zinc-500">
+                <p className="font-mono text-xs font-semibold text-[#104edf]">
                   {store.fsdaCircularRef}
                 </p>
-                <h3 className="text-base font-bold text-zinc-900">
+                <h3 className="text-base font-bold text-[#081d48]">
                   {t.scanCounterQr}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setShowQrModal(false)}
-                className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#081d48]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-4 flex flex-col items-center rounded-md border border-zinc-200 bg-zinc-50 p-6 text-center">
+            <div className="mt-4 flex flex-col items-center rounded-xl border border-slate-200/80 bg-[#f8faff] p-6 text-center">
               <QrCodeDisplay url={publicUrl} size={190} />
-              <p className="mt-4 text-sm font-semibold text-zinc-900">
+              <p className="mt-4 text-sm font-bold text-[#081d48]">
                 {store.storeName}
               </p>
-              <div className="mt-2 flex max-w-full items-center gap-1.5 rounded border border-zinc-200 bg-white px-2.5 py-1">
-                <p className="max-w-[220px] truncate font-mono text-xs text-zinc-700">
+              <div className="mt-2 flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1">
+                <p className="max-w-[220px] truncate font-mono text-xs text-[#081d48]">
                   {publicUrl}
                 </p>
                 <button
@@ -1369,17 +1702,17 @@ export function PublicStorefront({
                   onClick={() =>
                     copyText("portal-url", publicUrl, "Portal URL")
                   }
-                  className="shrink-0 rounded p-0.5 text-zinc-400 hover:text-zinc-700"
+                  className="shrink-0 rounded p-0.5 text-slate-400 hover:text-[#104edf]"
                   title={t.copy}
                 >
                   {copiedKey === "portal-url" ? (
-                    <Check className="h-3.5 w-3.5 text-[#15803d]" />
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
                 </button>
               </div>
-              <p className="mt-3 text-xs text-zinc-500">
+              <p className="mt-3 text-xs text-[#506080]">
                 Scan to verify Form 20/21 Drug Licenses, UPPC Pharmacist, and
                 Weekly Stock Register.
               </p>
@@ -1392,11 +1725,19 @@ export function PublicStorefront({
       <DocumentPreviewModal
         open={Boolean(previewDoc)}
         title={previewDoc?.formTitle ?? "Drug License"}
-        subtitle={
-          previewDoc
-            ? `${previewDoc.formType} · ${previewDoc.licenseNumber}`
-            : undefined
+        subtitle={previewDoc?.formType}
+        licenseNumber={previewDoc?.licenseNumber}
+        holderName={previewDoc?.holderName}
+        issuingAuthority={previewDoc?.issuingAuthority}
+        issueDate={
+          previewDoc ? formatIndianDate(previewDoc.issueDate) : undefined
         }
+        expiryDate={
+          previewDoc ? formatIndianDate(previewDoc.expiryDate) : undefined
+        }
+        statusLabel={previewMeta?.statusLabel}
+        statusTone={previewMeta?.statusTone}
+        notes={previewDoc?.notes ?? undefined}
         url={previewDoc?.documentUrl ?? ""}
         onClose={() => setPreviewDoc(null)}
       />

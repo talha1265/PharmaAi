@@ -47,6 +47,27 @@ export async function PATCH(req: NextRequest) {
       ? body.storeType
       : store.storeType;
 
+  const rawHeroImageUrl =
+    typeof body.heroImageUrl === "string"
+      ? body.heroImageUrl.trim()
+      : (store.heroImageUrl ?? "");
+
+  if (
+    rawHeroImageUrl &&
+    !/^(https?:\/\/|\/)/.test(rawHeroImageUrl)
+  ) {
+    return jsonError(
+      "Hero image URL must start with /, http://, or https://.",
+      400
+    );
+  }
+  if (
+    rawHeroImageUrl &&
+    (/\?type=pdf$/i.test(rawHeroImageUrl) || /\.pdf($|\?)/i.test(rawHeroImageUrl))
+  ) {
+    return jsonError("Hero banner must be an image (JPEG, PNG, WebP, or SVG).", 400);
+  }
+
   const db = getDb();
   const [updated] = await db
     .update(stores)
@@ -73,6 +94,7 @@ export async function PATCH(req: NextRequest) {
       fsdaDivision: str("fsdaDivision", store.fsdaDivision),
       gstin: str("gstin", store.gstin ?? ""),
       publicBaseUrl: str("publicBaseUrl", store.publicBaseUrl ?? ""),
+      heroImageUrl: rawHeroImageUrl,
       updatedAt: new Date(),
     })
     .where(eq(stores.id, store.id))

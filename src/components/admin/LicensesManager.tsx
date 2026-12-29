@@ -571,11 +571,17 @@ export function LicensesManager({
       <DocumentPreviewModal
         open={Boolean(previewLic)}
         title={previewLic?.formTitle ?? "Drug License"}
-        subtitle={
-          previewLic
-            ? `${previewLic.formType} · ${previewLic.licenseNumber}`
-            : undefined
+        subtitle={previewLic?.formType}
+        licenseNumber={previewLic?.licenseNumber}
+        holderName={previewLic?.holderName}
+        issuingAuthority={previewLic?.issuingAuthority}
+        issueDate={
+          previewLic ? formatIndianDate(previewLic.issueDate) : undefined
         }
+        expiryDate={
+          previewLic ? formatIndianDate(previewLic.expiryDate) : undefined
+        }
+        notes={previewLic?.notes ?? undefined}
         url={previewLic?.documentUrl ?? ""}
         onClose={() => setPreviewLic(null)}
       />

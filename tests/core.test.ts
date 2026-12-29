@@ -98,6 +98,7 @@ test("5-point FSDA compliance checklist computes 100% when all disclosures exist
     fsdaDivision: "Lucknow",
     gstin: "",
     publicBaseUrl: "",
+    heroImageUrl: "",
     lastStockSyncedAt: new Date(),
     createdAt: new Date(),
     updatedAt: new Date(),

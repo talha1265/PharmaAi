@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Save, Loader2, CheckCircle2, KeyRound } from "lucide-react";
+import {
+  Save,
+  Loader2,
+  CheckCircle2,
+  KeyRound,
+  Upload,
+  RotateCcw,
+  Image as ImageIcon,
+} from "lucide-react";
 import type { Store } from "@/db/schema";
 import { useToast } from "@/components/ui/ToastProvider";
 
@@ -52,9 +60,11 @@ export function StoreSettingsManager({
     fsdaDivision: store.fsdaDivision,
     gstin: store.gstin ?? "",
     publicBaseUrl: store.publicBaseUrl ?? "",
+    heroImageUrl: store.heroImageUrl ?? "",
   });
 
   const [saving, setSaving] = useState(false);
+  const [heroUploading, setHeroUploading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -93,6 +103,80 @@ export function StoreSettingsManager({
     }
   }
 
+  async function persistHeroImageUrl(nextUrl: string, successText: string) {
+    const res = await fetch("/api/admin/store", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ heroImageUrl: nextUrl }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to update hero banner.");
+    }
+    setForm((prev) => ({ ...prev, heroImageUrl: nextUrl }));
+    toast.success(successText);
+    onRefresh();
+  }
+
+  async function handleHeroUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowed.has(file.type)) {
+      toast.error("Please select a JPEG, PNG, or WebP image.");
+      input.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Hero image must be 5 MB or smaller.");
+      input.value = "";
+      return;
+    }
+
+    setHeroUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const uploadRes = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok) {
+        throw new Error(uploadData.error || "Failed to upload hero image.");
+      }
+      await persistHeroImageUrl(
+        uploadData.url,
+        "Hero banner image uploaded and published!"
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to upload hero image."
+      );
+    } finally {
+      setHeroUploading(false);
+      input.value = "";
+    }
+  }
+
+  async function handleResetHero() {
+    setHeroUploading(true);
+    try {
+      await persistHeroImageUrl(
+        "",
+        "Hero banner reset to default illustration."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to reset hero banner."
+      );
+    } finally {
+      setHeroUploading(false);
+    }
+  }
+
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setPwSaving(true);
@@ -121,8 +205,110 @@ export function StoreSettingsManager({
     }
   }
 
+  const activeHeroPreview =
+    form.heroImageUrl.trim() || "/images/pharmacy-storefront.svg";
+  const isCustomHero =
+    Boolean(form.heroImageUrl.trim()) &&
+    form.heroImageUrl.trim() !== "/images/pharmacy-storefront.svg";
+
   return (
     <div className="space-y-6">
+      {/* Public Storefront Hero Banner Upload */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <ImageIcon className="h-4 w-4 text-[#104edf]" />
+              Public Storefront Hero Banner Image
+            </h2>
+            <p className="text-xs text-slate-500">
+              Upload a real storefront photo (JPEG, PNG, or WebP, max 5 MB).
+              Recommended wide landscape aspect ratio (~1440×420 px).
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#104edf] px-3.5 py-2 text-xs font-semibold text-white transition hover:brightness-95">
+              {heroUploading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              {heroUploading ? "Uploading..." : "Upload Hero Image"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={heroUploading}
+                onChange={handleHeroUpload}
+                className="hidden"
+              />
+            </label>
+
+            {isCustomHero && (
+              <button
+                type="button"
+                disabled={heroUploading}
+                onClick={handleResetHero}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset to Default
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-[#dce8ff]">
+          <div className="relative w-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              key={activeHeroPreview}
+              src={activeHeroPreview}
+              alt="Storefront hero banner preview"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.fallbackApplied) {
+                  img.dataset.fallbackApplied = "1";
+                  img.src = "/images/pharmacy-storefront.svg";
+                }
+              }}
+              className="block h-36 w-full object-cover object-center sm:h-48"
+            />
+            <svg
+              viewBox="0 0 1000 50"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-px left-0 h-5 w-full sm:h-7"
+            >
+              <path fill="#ffffff" d="M0 0Q500 96 1000 0V50H0Z" />
+            </svg>
+          </div>
+          <div className="bg-white px-4 py-2 text-center text-[11px] font-medium text-slate-500">
+            Live public hero arch preview ·{" "}
+            <span className="font-mono text-slate-700">
+              {isCustomHero ? form.heroImageUrl : "Default illustration"}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <label className="mb-1 block text-xs font-semibold text-slate-700">
+            Hero Image URL (auto-filled on upload, or paste a custom URL)
+          </label>
+          <input
+            value={form.heroImageUrl}
+            onChange={(e) =>
+              setForm({ ...form, heroImageUrl: e.target.value })
+            }
+            placeholder="/images/pharmacy-storefront.svg"
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-slate-700 focus:border-teal-600 focus:outline-none"
+          />
+          <p className="mt-1 text-[11px] text-slate-400">
+            Uploading publishes immediately. If you paste a URL manually, click{" "}
+            <strong>Save Store Details</strong> below.
+          </p>
+        </div>
+      </div>
+
       <form
         onSubmit={handleSaveStore}
         className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
