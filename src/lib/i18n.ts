@@ -89,6 +89,10 @@ export const dict = {
     days: "day(s)",
     previous: "Prev",
     next: "Next",
+    heroStatLicenses: "Drug Licenses",
+    heroStatPharmacists: "UPPC Staff",
+    heroStatMedicines: "Medicines Listed",
+    heroStatDistrict: "District",
   },
   hi: {
     topDirectiveBadge: "यूपी एफएसडीए अनुपालन पोर्टल • परिपत्र FSDA/OC/2026-27/3208",
@@ -178,5 +182,9 @@ export const dict = {
     days: "दिन",
     previous: "पिछला",
     next: "अगला",
+    heroStatLicenses: "ड्रग लाइसेंस",
+    heroStatPharmacists: "फार्मासिस्ट",
+    heroStatMedicines: "सूचीबद्ध दवाएं",
+    heroStatDistrict: "जनपद",
   },
 } as const;

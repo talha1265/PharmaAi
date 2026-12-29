@@ -79,6 +79,10 @@ export function PublicStorefront({
 
   const t = dict[lang];
   const weekly = getWeeklyComplianceInfo(store.lastStockSyncedAt);
+  const weeklyProgressPct = Math.max(
+    0,
+    Math.min(100, Math.round((weekly.daysRemaining / 7) * 100))
+  );
   const showPtrPtc =
     store.storeType === "hospital" || store.showWholesalePricing;
 
@@ -262,97 +266,160 @@ export function PublicStorefront({
       </header>
 
       <main className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Store Overview Block */}
+        {/* Authoritative Two-Tone Hero Section */}
         <section
           id="overview"
-          className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7"
+          className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
         >
-          <div className="flex flex-col justify-between gap-6 border-b border-slate-100 pb-6 lg:flex-row lg:items-start">
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-medium text-[#143a60]">
-                  {store.storeType === "hospital"
-                    ? t.hospitalStoreBadge
-                    : t.retailStoreBadge}
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="font-mono text-slate-500">
-                  {store.fsdaCircularRef}
-                </span>
+          {/* Upper Navy Institutional Banner */}
+          <div className="bg-[#0f2942] px-5 py-6 text-white sm:px-8 sm:py-8">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
+              <div className="max-w-2xl space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1 font-medium text-slate-100 ring-1 ring-white/15">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                    {store.storeType === "hospital"
+                      ? t.hospitalStoreBadge
+                      : t.retailStoreBadge}
+                  </span>
+                  <span className="rounded-md bg-slate-950/30 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-200 ring-1 ring-white/10">
+                    {store.fsdaCircularRef}
+                  </span>
+                </div>
+
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                    {lang === "hi" && store.storeNameHi
+                      ? store.storeNameHi
+                      : store.storeName}
+                  </h1>
+                  {store.storeNameHi && lang === "en" && (
+                    <p className="mt-1 text-sm text-slate-300">
+                      {store.storeNameHi}
+                    </p>
+                  )}
+                </div>
+
+                {/* Quick Actions */}
+                <div className="no-print flex flex-wrap items-center gap-2 pt-1 text-xs">
+                  <a
+                    href={`tel:${store.phone.replace(/\s+/g, "")}`}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3.5 font-semibold text-slate-900 transition hover:bg-slate-100"
+                  >
+                    <Phone className="h-3.5 w-3.5 text-[#143a60]" />
+                    {t.callStore}
+                  </a>
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3.5 font-medium text-white ring-1 ring-white/20 transition hover:bg-white/15"
+                  >
+                    <MapPin className="h-3.5 w-3.5 text-slate-200" />
+                    {t.directions}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrModal(true)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3.5 font-medium text-white ring-1 ring-white/20 transition hover:bg-white/15"
+                  >
+                    <QrCode className="h-3.5 w-3.5 text-slate-200" />
+                    {t.scanCounterQr}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="hidden h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3.5 font-medium text-white ring-1 ring-white/20 transition hover:bg-white/15 sm:inline-flex"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-slate-200" />
+                    {t.printSummary}
+                  </button>
+                </div>
               </div>
 
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                {lang === "hi" && store.storeNameHi
-                  ? store.storeNameHi
-                  : store.storeName}
-              </h1>
-              {store.storeNameHi && lang === "en" && (
-                <p className="text-sm text-slate-500">{store.storeNameHi}</p>
-              )}
+              {/* Right Weekly Verification Card */}
+              <div className="w-full shrink-0 rounded-xl bg-white p-4 text-slate-900 shadow-sm lg:w-80">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        weekly.state === "compliant"
+                          ? "bg-emerald-600"
+                          : weekly.state === "due_soon"
+                            ? "bg-amber-500"
+                            : "bg-red-600"
+                      }`}
+                    />
+                    <span className="text-xs font-bold text-slate-900">
+                      {weekly.state === "compliant"
+                        ? t.compliantLabel
+                        : weekly.state === "due_soon"
+                          ? t.dueSoonLabel
+                          : t.overdueLabel}
+                    </span>
+                  </div>
+                  <span className="tabular-nums rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                    {weekly.daysRemaining}d left
+                  </span>
+                </div>
 
-              <div className="no-print flex flex-wrap items-center gap-2 pt-1 text-xs">
-                <a
-                  href={`tel:${store.phone.replace(/\s+/g, "")}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  <Phone className="h-3.5 w-3.5 text-slate-500" />
-                  {t.callStore}
-                </a>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  <MapPin className="h-3.5 w-3.5 text-slate-500" />
-                  {t.directions}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  <Printer className="h-3.5 w-3.5 text-slate-500" />
-                  {t.printSummary}
-                </button>
-              </div>
-            </div>
-
-            {/* Clean Bordered Weekly Status Box */}
-            <div className="w-full rounded-lg border border-slate-200 bg-slate-50/70 p-4 lg:w-76">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    weekly.state === "compliant"
-                      ? "bg-emerald-600"
-                      : weekly.state === "due_soon"
-                        ? "bg-amber-500"
-                        : "bg-red-600"
-                  }`}
-                />
-                <p className="text-xs font-semibold text-slate-900">
-                  {weekly.state === "compliant"
-                    ? t.compliantLabel
-                    : weekly.state === "due_soon"
-                      ? t.dueSoonLabel
-                      : t.overdueLabel}
+                <p className="mt-2 text-xs text-slate-500">
+                  {t.lastStockSync}:{" "}
+                  <span className="font-semibold text-slate-900">
+                    {formatIndianDateTime(store.lastStockSyncedAt)}
+                  </span>
                 </p>
+
+                <div className="mt-3">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full ${
+                        weekly.state === "compliant"
+                          ? "bg-emerald-600"
+                          : weekly.state === "due_soon"
+                            ? "bg-amber-500"
+                            : "bg-red-600"
+                      }`}
+                      style={{ width: `${weeklyProgressPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Mini Store Stats inside Hero Card */}
+                <div className="mt-3.5 grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 pt-3 text-center">
+                  <div>
+                    <p className="tabular-nums font-mono text-sm font-bold text-slate-900">
+                      {licenses.length}
+                    </p>
+                    <p className="text-[10px] font-medium text-slate-500">
+                      {t.heroStatLicenses}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="tabular-nums font-mono text-sm font-bold text-slate-900">
+                      {pharmacists.length}
+                    </p>
+                    <p className="text-[10px] font-medium text-slate-500">
+                      {t.heroStatPharmacists}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="tabular-nums font-mono text-sm font-bold text-slate-900">
+                      {medicines.length}
+                    </p>
+                    <p className="text-[10px] font-medium text-slate-500">
+                      {t.heroStatMedicines}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <p className="mt-1.5 text-xs text-slate-600">
-                {t.lastStockSync}:{" "}
-                <span className="font-medium text-slate-900">
-                  {formatIndianDateTime(store.lastStockSyncedAt)}
-                </span>
-              </p>
-              <p className="tabular-nums mt-1 text-[11px] text-slate-500">
-                {t.nextSyncDue}: {weekly.daysRemaining} {t.days}
-              </p>
             </div>
           </div>
 
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Structured Store Metadata Tray */}
+          <div className="grid gap-5 bg-white px-5 py-5 sm:grid-cols-2 sm:px-8 sm:py-6 lg:grid-cols-4">
             <div className="space-y-1">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {t.proprietor}
               </p>
               <p className="text-sm font-semibold text-slate-900">
@@ -365,7 +432,7 @@ export function PublicStorefront({
             </div>
 
             <div className="space-y-1">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {t.premisesAddress}
               </p>
               <p className="text-sm font-medium text-slate-800">
@@ -374,15 +441,17 @@ export function PublicStorefront({
               </p>
               <p className="text-xs text-slate-500">
                 {store.city}, {store.district}, {store.state} –{" "}
-                <span className="font-mono text-slate-700">{store.pincode}</span>
+                <span className="font-mono font-semibold text-slate-700">
+                  {store.pincode}
+                </span>
               </p>
             </div>
 
             <div className="space-y-1">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {t.openingHours}
               </p>
-              <p className="text-sm font-medium text-slate-900">
+              <p className="text-sm font-semibold text-slate-900">
                 {store.openingHours}
               </p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
@@ -390,12 +459,12 @@ export function PublicStorefront({
                   href={`tel:${store.phone.replace(/\s+/g, "")}`}
                   className="inline-flex items-center gap-1 hover:text-slate-900"
                 >
-                  <Phone className="h-3 w-3" />
+                  <Phone className="h-3 w-3 text-slate-400" />
                   {store.phone}
                 </a>
                 {store.email && (
                   <span className="inline-flex items-center gap-1 break-all">
-                    <Mail className="h-3 w-3 shrink-0" />
+                    <Mail className="h-3 w-3 shrink-0 text-slate-400" />
                     {store.email}
                   </span>
                 )}
@@ -403,7 +472,7 @@ export function PublicStorefront({
             </div>
 
             <div className="space-y-1">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 {t.fsdaDivision}
               </p>
               <p className="text-sm font-medium leading-snug text-slate-800">
@@ -417,11 +486,16 @@ export function PublicStorefront({
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Drug Licenses */}
           <section id="licenses" className="scroll-mt-20 space-y-3 lg:col-span-7">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                {t.licensesSectionTitle}
-              </h2>
-              <p className="text-xs text-slate-500">{t.licensesSectionSub}</p>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f2942]/5 text-[#0f2942]">
+                <ShieldCheck className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {t.licensesSectionTitle}
+                </h2>
+                <p className="text-xs text-slate-500">{t.licensesSectionSub}</p>
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -435,7 +509,7 @@ export function PublicStorefront({
                 return (
                   <div
                     key={lic.id}
-                    className="rounded-xl border border-slate-200 bg-white p-5"
+                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition hover:border-slate-300"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -539,11 +613,16 @@ export function PublicStorefront({
             id="pharmacists"
             className="scroll-mt-20 space-y-3 lg:col-span-5"
           >
-            <div>
-              <h2 className="text-base font-bold text-slate-900">
-                {t.pharmacistSectionTitle}
-              </h2>
-              <p className="text-xs text-slate-500">{t.pharmacistSectionSub}</p>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f2942]/5 text-[#0f2942]">
+                <UserCheck className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {t.pharmacistSectionTitle}
+                </h2>
+                <p className="text-xs text-slate-500">{t.pharmacistSectionSub}</p>
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -552,7 +631,7 @@ export function PublicStorefront({
                 return (
                   <div
                     key={ph.id}
-                    className="flex flex-row items-start gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+                    className="flex flex-row items-start gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition hover:border-slate-300 sm:p-5"
                   >
                     <div className="h-24 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 sm:h-28 sm:w-22">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -647,7 +726,7 @@ export function PublicStorefront({
         {/* Medicine Stock Register */}
         <section
           id="stock"
-          className="scroll-mt-20 overflow-hidden rounded-xl border border-slate-200 bg-white"
+          className="scroll-mt-20 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
         >
           <div className="border-b border-slate-200 p-4 sm:p-6">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
