@@ -27,7 +27,6 @@ import {
   HelpCircle,
   LayoutGrid,
   Table2,
-  Pill,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -64,6 +63,7 @@ import {
 } from "./PublicCards";
 import { HorizontalScrollRow } from "./HorizontalScrollRow";
 import { StoreLocationMapSection } from "./StoreLocationMapSection";
+import { TherapeuticCategoryIcon } from "./TherapeuticCategoryIcon";
 import { useToast } from "./ui/ToastProvider";
 
 interface PublicStorefrontProps {
@@ -636,16 +636,14 @@ export function PublicStorefront({
                   <Link
                     key={cat.name}
                     href={`/stock?category=${encodeURIComponent(cat.name)}`}
-                    className="group flex w-[200px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md"
+                    className="group flex w-[225px] shrink-0 snap-start items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf] transition group-hover:bg-[#104edf] group-hover:text-white">
-                      <Pill className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0">
+                    <TherapeuticCategoryIcon category={cat.name} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-bold text-[#081d48] group-hover:text-[#104edf]">
                         {cat.name}
                       </p>
-                      <p className="tabular-nums text-[11px] font-medium text-[#506080]">
+                      <p className="tabular-nums mt-0.5 text-[11px] font-medium text-[#506080]">
                         {cat.count} item{cat.count > 1 ? "s" : ""}
                       </p>
                     </div>
