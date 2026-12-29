@@ -31,6 +31,9 @@ import {
   FileCheck2,
   ClipboardList,
   Eye,
+  RefreshCw,
+  FileSpreadsheet,
+  Store as StoreIcon,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -46,11 +49,18 @@ import {
   formatINR,
   getDaysUntilDate,
   getLicenseValidityState,
+  getScheduleOption,
   getWeeklyComplianceInfo,
 } from "@/lib/compliance";
 import { dict, type Lang } from "@/lib/i18n";
 import { QrCodeDisplay } from "./QrCodeDisplay";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
+import {
+  CertificateSealWatermark,
+  LicenseValidityMeter,
+  PublicStockHealthStrip,
+  ScheduleDistributionStrip,
+} from "./PublicStorefrontGraphics";
 import { useToast } from "./ui/ToastProvider";
 
 interface PublicStorefrontProps {
@@ -433,9 +443,13 @@ export function PublicStorefront({
         </svg>
       </div>
 
-      {/* Centered Bold Editorial Hero Intro */}
-      <section className="bg-white px-4 pb-10 pt-6 text-center sm:px-6 sm:pb-14 sm:pt-10">
-        <div className="mx-auto max-w-4xl">
+      {/* Centered Bold Editorial Hero Intro with Subtle Dot-Grid Texture */}
+      <section className="relative overflow-hidden bg-white px-4 pb-10 pt-6 text-center sm:px-6 sm:pb-14 sm:pt-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#104edf22_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+        />
+        <div className="relative mx-auto max-w-4xl">
           <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#104edf]">
             {store.storeType === "hospital"
               ? t.hospitalStoreBadge
@@ -497,6 +511,22 @@ export function PublicStorefront({
               <MapPin className="h-4 w-4" />
               {t.directions}
             </a>
+          </div>
+
+          {/* Crisp 3-Point Trust Strip */}
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#506080]">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              Form 20 / 21 Verified
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <UserCheck className="h-4 w-4 text-[#104edf]" />
+              UPPC Registered Pharmacist
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              Zero E-Commerce · In-Store Only
+            </span>
           </div>
         </div>
       </section>
@@ -624,6 +654,21 @@ export function PublicStorefront({
               </a>
             </div>
 
+            {/* Visual Stock Availability Ring & 7-Day Verification Cycle Meter */}
+            <PublicStockHealthStrip
+              total={stockStats.total}
+              inStock={stockStats.inStock}
+              lowStock={stockStats.lowStock}
+              outOfStock={stockStats.outOfStock}
+              weekly={weekly}
+              onFilterStatus={(status) => {
+                setStatusFilter(status);
+                document
+                  .getElementById("stock")
+                  ?.scrollIntoView({ behavior: "smooth" });
+              }}
+            />
+
             <dl className="grid divide-y divide-slate-100 text-xs sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
               <div className="p-4 sm:px-6 sm:py-5">
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -721,16 +766,24 @@ export function PublicStorefront({
                 return (
                   <div
                     key={ph.id}
-                    className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-4 transition hover:border-slate-300"
+                    className="flex flex-col justify-between gap-4 overflow-hidden rounded-xl border border-slate-200/80 border-t-[3px] border-t-[#104edf] bg-white p-4 transition hover:border-slate-300"
                   >
                     <div className="flex items-start gap-4">
-                      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={ph.photoUrl || "/images/pharmacist-1.svg"}
-                          alt={ph.fullName}
-                          className="h-full w-full object-cover object-top"
-                        />
+                      <div className="relative h-24 w-20 shrink-0">
+                        <div className="h-full w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={ph.photoUrl || "/images/pharmacist-1.svg"}
+                            alt={ph.fullName}
+                            className="h-full w-full object-cover object-top"
+                          />
+                        </div>
+                        {ph.isOnDuty && (
+                          <span
+                            className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-emerald-500 shadow-xs"
+                            title={t.onDutyNow}
+                          />
+                        )}
                       </div>
 
                       <div className="min-w-0 flex-1">
@@ -860,9 +913,10 @@ export function PublicStorefront({
                 return (
                   <article
                     key={lic.id}
-                    className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-5 transition hover:border-slate-300"
+                    className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200/90 border-t-[3px] border-t-[#104edf] bg-white p-5 transition hover:border-slate-300"
                   >
-                    <div>
+                    <CertificateSealWatermark />
+                    <div className="relative">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center rounded-full bg-[#eef4ff] px-3 py-1 font-mono text-xs font-bold uppercase text-[#104edf]">
                           {lic.formType}
@@ -942,6 +996,13 @@ export function PublicStorefront({
                           </dd>
                         </div>
                       </dl>
+
+                      <LicenseValidityMeter
+                        formType={lic.formType}
+                        issueDate={lic.issueDate}
+                        expiryDate={lic.expiryDate}
+                        status={validity}
+                      />
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs">
@@ -1004,6 +1065,14 @@ export function PublicStorefront({
                 </a>
               </div>
             </div>
+
+            {/* Visual Schedule & License Distribution Bar */}
+            <ScheduleDistributionStrip
+              medicines={medicines}
+              licenses={licenses}
+              activeSchedule={scheduleFilter}
+              onSelectSchedule={(sch) => setScheduleFilter(sch)}
+            />
 
             <div className="border-b border-slate-200/80 p-4 sm:px-6">
               {/* Availability Filter Pills */}
@@ -1191,44 +1260,62 @@ export function PublicStorefront({
                           {med.manufacturer}
                         </td>
                         <td className="px-4 py-4">
-                          <span
-                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                              med.scheduleType === "OTC"
-                                ? "border-slate-200 bg-slate-50 text-[#506080]"
-                                : med.scheduleType.includes("H1") ||
-                                    med.scheduleType.includes("X")
-                                  ? "border-rose-200 bg-rose-50 text-rose-700"
-                                  : "border-blue-200 bg-[#eef4ff] text-[#104edf]"
-                            }`}
-                          >
-                            {med.scheduleType}
-                          </span>
+                          {(() => {
+                            const schOpt = getScheduleOption(med.scheduleType);
+                            return (
+                              <span
+                                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#081d48]"
+                              >
+                                <span
+                                  className="h-2 w-2 rounded-full"
+                                  style={{ backgroundColor: schOpt.color }}
+                                />
+                                {med.scheduleType}
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td className="px-4 py-4">
-                          <span
-                            className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                              med.stockStatus === "in_stock"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : med.stockStatus === "low_stock"
-                                  ? "bg-amber-50 text-amber-800"
-                                  : "bg-rose-50 text-rose-700"
-                            }`}
-                          >
+                          <div className="space-y-1">
                             <span
-                              className={`h-1.5 w-1.5 rounded-full ${
+                              className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
                                 med.stockStatus === "in_stock"
-                                  ? "bg-emerald-600"
+                                  ? "bg-emerald-50 text-emerald-700"
                                   : med.stockStatus === "low_stock"
-                                    ? "bg-amber-500"
-                                    : "bg-rose-600"
+                                    ? "bg-amber-50 text-amber-800"
+                                    : "bg-rose-50 text-rose-700"
                               }`}
-                            />
-                            {med.stockStatus === "in_stock"
-                              ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
-                              : med.stockStatus === "low_stock"
-                                ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
-                                : t.outOfStock}
-                          </span>
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  med.stockStatus === "in_stock"
+                                    ? "bg-emerald-600"
+                                    : med.stockStatus === "low_stock"
+                                      ? "bg-amber-500"
+                                      : "bg-rose-600"
+                                }`}
+                              />
+                              {med.stockStatus === "in_stock"
+                                ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
+                                : med.stockStatus === "low_stock"
+                                  ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
+                                  : t.outOfStock}
+                            </span>
+                            <div className="h-1 w-24 overflow-hidden rounded-full bg-slate-100">
+                              <div
+                                className={`h-full rounded-full ${
+                                  med.stockStatus === "in_stock"
+                                    ? "bg-emerald-500"
+                                    : med.stockStatus === "low_stock"
+                                      ? "bg-amber-500"
+                                      : "bg-rose-500"
+                                }`}
+                                style={{
+                                  width: `${Math.min(100, Math.max(med.stockQty > 0 ? 12 : 0, Math.round((med.stockQty / 100) * 100)))}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
                         </td>
                         {showPtrPtc && (
                           <>
@@ -1390,23 +1477,49 @@ export function PublicStorefront({
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100 px-5 sm:px-6">
-              {auditLogs.slice(0, 6).map((log) => (
-                <div
-                  key={log.id}
-                  className="flex flex-col justify-between gap-1.5 py-3.5 text-xs sm:flex-row sm:items-center"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#104edf]" />
-                    <span className="font-medium text-[#081d48]">
-                      {log.summary}
-                    </span>
-                  </div>
-                  <span className="tabular-nums shrink-0 pl-4 font-mono text-[11px] text-[#506080] sm:pl-0">
-                    {formatIndianDateTime(log.createdAt)}
-                  </span>
-                </div>
-              ))}
+            <div className="relative p-5 sm:px-6">
+              <div
+                aria-hidden="true"
+                className="absolute bottom-7 left-[31px] top-7 w-0.5 bg-blue-100 sm:left-[35px]"
+              />
+              <div className="space-y-4">
+                {auditLogs.slice(0, 6).map((log) => {
+                  const Icon =
+                    log.actionType === "csv_import"
+                      ? FileSpreadsheet
+                      : log.actionType === "license_update"
+                        ? ShieldCheck
+                        : log.actionType === "pharmacist_update"
+                          ? UserCheck
+                          : log.actionType === "store_update"
+                            ? StoreIcon
+                            : RefreshCw;
+                  const tone =
+                    log.actionType === "csv_import"
+                      ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                      : log.actionType === "license_update"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-[#eef4ff] text-[#104edf] border-blue-200";
+                  return (
+                    <div
+                      key={log.id}
+                      className="relative flex flex-col justify-between gap-1.5 pl-10 text-xs sm:flex-row sm:items-center"
+                    >
+                      <span
+                        className={`absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full border ${tone}`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="font-medium text-[#081d48]">
+                        {log.summary}
+                      </span>
+                      <span className="tabular-nums shrink-0 font-mono text-[11px] text-[#506080]">
+                        {formatIndianDateTime(log.createdAt)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </section>
         </div>
@@ -1416,16 +1529,32 @@ export function PublicStorefront({
       <footer className="border-t border-slate-200 bg-white text-xs text-[#506080]">
         <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-6">
           <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-sm font-bold text-[#081d48]">
-                {lang === "hi" && store.storeNameHi
-                  ? store.storeNameHi
-                  : store.storeName}
-              </p>
-              <p className="mt-1 text-[#506080]">
-                {store.addressLine1}, {store.city}, {store.district} –{" "}
-                {store.pincode} · {store.phone}
-              </p>
+            <div className="flex items-center gap-3">
+              <svg
+                viewBox="0 0 44 44"
+                className="h-8 w-8 shrink-0 text-[#104edf]"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M14 4Q14 1 17 1H27Q30 1 30 4V14H40Q43 14 43 17V27Q43 30 40 30H30V40Q30 43 27 43H17Q14 43 14 40V30H4Q1 30 1 27V17Q1 14 4 14H14Z"
+                />
+                <path
+                  fill="white"
+                  d="M22 30L14 22C9 16 17 11 22 17C27 11 35 16 30 22Z"
+                />
+              </svg>
+              <div>
+                <p className="text-sm font-bold text-[#081d48]">
+                  {lang === "hi" && store.storeNameHi
+                    ? store.storeNameHi
+                    : store.storeName}
+                </p>
+                <p className="mt-0.5 text-[#506080]">
+                  {store.addressLine1}, {store.city}, {store.district} –{" "}
+                  {store.pincode} · {store.phone}
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-[#081d48]">
