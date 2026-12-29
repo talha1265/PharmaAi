@@ -114,7 +114,7 @@ export default function AdminLoginPage() {
                   type="button"
                   onClick={handleSeed}
                   disabled={seeding}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#143a60] px-3 py-1.5 font-medium text-white hover:bg-[#0f2d4c] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-3 py-1.5 font-medium text-white hover:bg-[#166534] disabled:opacity-60"
                 >
                   {seeding ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -185,7 +185,7 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#143a60] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#0f2d4c] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#15803d] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#166534] disabled:opacity-60"
             >
               {loading ? (
                 <>

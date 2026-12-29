@@ -234,7 +234,7 @@ export function AdminDashboard({
               onClick={() => setTab(item.id)}
               className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium transition ${
                 tab === item.id
-                  ? "border-[#143a60] text-[#143a60]"
+                  ? "border-[#15803d] text-[#15803d]"
                   : "border-transparent text-slate-500 hover:text-slate-900"
               }`}
             >
@@ -284,7 +284,7 @@ export function AdminDashboard({
                   type="button"
                   onClick={handleVerifyWeekly}
                   disabled={verifying}
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#143a60] px-4 text-xs font-medium text-white hover:bg-[#0f2d4c] disabled:opacity-60"
+                  className="inline-flex h-9 items-center gap-2 rounded-md bg-[#15803d] px-4 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-60"
                 >
                   {verifying ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -490,7 +490,7 @@ export function AdminDashboard({
             type="button"
             onClick={() => setTab(item.id)}
             className={`flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold ${
-              tab === item.id ? "text-[#143a60]" : "text-slate-500"
+              tab === item.id ? "text-[#15803d]" : "text-slate-500"
             }`}
           >
             {item.icon}

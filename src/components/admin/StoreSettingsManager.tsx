@@ -140,7 +140,7 @@ export function StoreSettingsManager({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#143a60] px-4 py-2 text-xs font-medium text-white hover:bg-[#0f2d4c] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534] disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

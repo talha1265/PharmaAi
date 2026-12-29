@@ -380,7 +380,7 @@ export function MedicinesManager({
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#143a60] px-4 py-2 text-xs font-medium text-white hover:bg-[#0f2d4c]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#15803d] px-4 py-2 text-xs font-medium text-white hover:bg-[#166534]"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Medicine
