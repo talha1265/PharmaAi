@@ -11,6 +11,8 @@ import {
   RotateCcw,
   Search,
   X,
+  LayoutGrid,
+  Table2,
 } from "lucide-react";
 import type { DrugLicense, Medicine, Store } from "@/db/schema";
 import {
@@ -22,7 +24,8 @@ import { dict } from "@/lib/i18n";
 import { usePortalLang } from "@/lib/use-portal-lang";
 import { PublicShell } from "./PublicShell";
 import { ScheduleDistributionStrip } from "./PublicStorefrontGraphics";
-import { MedicineDetailModal } from "./PublicCards";
+import { MedicineDetailModal, MedicineLiveCard } from "./PublicCards";
+import { HorizontalScrollRow } from "./HorizontalScrollRow";
 import { useToast } from "./ui/ToastProvider";
 
 type SortOption = "name" | "mrp_asc" | "mrp_desc" | "qty_desc";
@@ -34,6 +37,7 @@ interface PublicStockViewProps {
   initialBaseUrl: string;
   initialQuery?: string;
   initialStatus?: string;
+  initialCategory?: string;
 }
 
 export function PublicStockView({
@@ -43,13 +47,15 @@ export function PublicStockView({
   initialBaseUrl,
   initialQuery = "",
   initialStatus = "all",
+  initialCategory = "all",
 }: PublicStockViewProps) {
   const toast = useToast();
   const [lang, setLang] = usePortalLang("en");
   const [query, setQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [scheduleFilter, setScheduleFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState(initialCategory);
+  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
   const [sortBy, setSortBy] = useState<SortOption>("name");
   const [pageSize, setPageSize] = useState<number>(25);
   const [page, setPage] = useState<number>(1);
@@ -318,21 +324,106 @@ export function PublicStockView({
               </div>
             </div>
 
-            <p className="tabular-nums mt-3 text-xs text-[#506080]">
-              {t.showingResults}{" "}
-              <span className="font-bold text-[#081d48]">
-                {filteredMedicines.length}
-              </span>{" "}
-              {t.of}{" "}
-              <span className="font-bold text-[#081d48]">
-                {medicines.length}
-              </span>{" "}
-              {t.items}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+              <p className="tabular-nums text-xs text-[#506080]">
+                {t.showingResults}{" "}
+                <span className="font-bold text-[#081d48]">
+                  {filteredMedicines.length}
+                </span>{" "}
+                {t.of}{" "}
+                <span className="font-bold text-[#081d48]">
+                  {medicines.length}
+                </span>{" "}
+                {t.items}
+              </p>
+
+              <div className="no-print hidden items-center rounded-full border border-slate-200 bg-[#f8faff] p-0.5 text-xs font-semibold md:inline-flex">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("table")}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition ${
+                    viewMode === "table"
+                      ? "bg-white text-[#104edf] shadow-xs"
+                      : "text-[#506080]"
+                  }`}
+                >
+                  <Table2 className="h-3.5 w-3.5" />
+                  Table
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("cards")}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 transition ${
+                    viewMode === "cards"
+                      ? "bg-white text-[#104edf] shadow-xs"
+                      : "text-[#506080]"
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  Cards
+                </button>
+              </div>
+            </div>
           </div>
 
+          {/* Horizontal Quick Category Strip */}
+          {categories.length > 0 && (
+            <div className="no-print border-b border-slate-100 bg-[#f8faff]/60 px-4 py-2.5 sm:px-6">
+              <HorizontalScrollRow ariaLabel="Filter by category" showArrows={false}>
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter("all")}
+                  className={`shrink-0 snap-start rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                    categoryFilter === "all"
+                      ? "border-[#104edf] bg-[#104edf] text-white"
+                      : "border-slate-200 bg-white text-[#506080] hover:border-[#104edf]/40"
+                  }`}
+                >
+                  {t.allCategories}
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() =>
+                      setCategoryFilter(categoryFilter === cat ? "all" : cat)
+                    }
+                    className={`shrink-0 snap-start rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                      categoryFilter === cat
+                        ? "border-[#104edf] bg-[#104edf] text-white"
+                        : "border-slate-200 bg-white text-[#081d48] hover:border-[#104edf]/40"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </HorizontalScrollRow>
+            </div>
+          )}
+
+          {/* Desktop Cards Grid View (when toggled) */}
+          {viewMode === "cards" && (
+            <div className="hidden grid-cols-3 gap-4 p-6 md:grid">
+              {paginatedMedicines.length === 0 ? (
+                <div className="col-span-3 py-10 text-center text-sm text-[#506080]">
+                  {t.noMedicinesFound}
+                </div>
+              ) : (
+                paginatedMedicines.map((med) => (
+                  <MedicineLiveCard
+                    key={med.id}
+                    med={med}
+                    lang={lang}
+                    showPtrPtc={showPtrPtc}
+                    onSelect={setSelectedMed}
+                  />
+                ))
+              )}
+            </div>
+          )}
+
           {/* Desktop Table */}
-          <div className="hidden overflow-x-auto md:block">
+          <div className={viewMode === "table" ? "hidden overflow-x-auto md:block" : "hidden"}>
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200/80 bg-[#f8faff] text-[11px] font-semibold uppercase tracking-wider text-[#506080]">

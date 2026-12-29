@@ -26,6 +26,7 @@ import {
   formatINR,
   getDaysUntilDate,
   getLicenseValidityState,
+  getScheduleOption,
 } from "@/lib/compliance";
 import { dict, type Lang } from "@/lib/i18n";
 import {
@@ -514,5 +515,113 @@ export function MedicineDetailModal({
         </p>
       </div>
     </div>
+  );
+}
+
+/* ── Shared Interactive Live Medicine Card (for Horizontal Scroll & Grid) ── */
+export function MedicineLiveCard({
+  med,
+  lang,
+  showPtrPtc,
+  onSelect,
+  className = "",
+}: {
+  med: Medicine;
+  lang: Lang;
+  showPtrPtc: boolean;
+  onSelect: (med: Medicine) => void;
+  className?: string;
+}) {
+  const t = dict[lang];
+  const schOpt = getScheduleOption(med.scheduleType);
+  const stockBarPct = Math.min(
+    100,
+    Math.max(med.stockQty > 0 ? 14 : 0, Math.round((med.stockQty / 120) * 100))
+  );
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(med)}
+      className={`group flex snap-start flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md active:scale-[0.99] ${className}`}
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-[#f8faff] px-2.5 py-0.5 text-[10px] font-bold text-[#081d48]">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: schOpt.color }}
+            />
+            {med.scheduleType}
+          </span>
+          {med.expiryMonth && (
+            <span className="font-mono text-[10px] font-semibold text-[#506080]">
+              Exp {formatExpiryMonth(med.expiryMonth)}
+            </span>
+          )}
+        </div>
+
+        <h3 className="mt-3 line-clamp-1 text-sm font-extrabold text-[#081d48] group-hover:text-[#104edf]">
+          {med.brandName}
+        </h3>
+        <p className="mt-0.5 line-clamp-2 min-h-[32px] text-xs font-medium text-[#506080]">
+          {med.genericSalt}
+        </p>
+        <p className="mt-1 truncate text-[11px] text-slate-400">
+          {med.manufacturer} · {med.packSize}
+        </p>
+      </div>
+
+      <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-3">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              med.stockStatus === "in_stock"
+                ? "bg-emerald-500"
+                : med.stockStatus === "low_stock"
+                  ? "bg-amber-500"
+                  : "bg-rose-500"
+            }`}
+            style={{ width: `${stockBarPct}%` }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              med.stockStatus === "in_stock"
+                ? "bg-emerald-50 text-emerald-700"
+                : med.stockStatus === "low_stock"
+                  ? "bg-amber-50 text-amber-800"
+                  : "bg-rose-50 text-rose-700"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                med.stockStatus === "in_stock"
+                  ? "bg-emerald-600"
+                  : med.stockStatus === "low_stock"
+                    ? "bg-amber-500"
+                    : "bg-rose-600"
+              }`}
+            />
+            {med.stockStatus === "out_of_stock"
+              ? t.outOfStock
+              : `${med.stockQty} ${med.stockUnit}`}
+          </span>
+
+          <div className="text-right">
+            <span className="tabular-nums font-mono text-sm font-extrabold text-[#081d48]">
+              {formatINR(med.mrp)}
+            </span>
+            {showPtrPtc && (
+              <span className="block font-mono text-[10px] text-slate-400">
+                PTC {formatINR(med.ptc)}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </button>
   );
 }

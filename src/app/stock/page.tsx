@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function StockPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; category?: string }>;
 }) {
   const [{ data, baseUrl }, params] = await Promise.all([
     getPortalPageContext(),
@@ -26,6 +26,7 @@ export default async function StockPage({
       initialBaseUrl={baseUrl}
       initialQuery={params.q ?? ""}
       initialStatus={params.status ?? "all"}
+      initialCategory={params.category ?? "all"}
     />
   );
 }

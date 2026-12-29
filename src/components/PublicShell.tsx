@@ -16,6 +16,7 @@ import {
   Copy,
   Check,
   ArrowRight,
+  ArrowUp,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
 import { dict, type Lang } from "@/lib/i18n";
@@ -54,6 +55,7 @@ export function PublicShell({
   const toast = useToast();
   const [showQrModal, setShowQrModal] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [showTopBtn, setShowTopBtn] = useState(false);
   const [baseUrl, setBaseUrl] = useState(() =>
     resolveClientBaseUrl(store.publicBaseUrl, initialBaseUrl)
   );
@@ -61,6 +63,15 @@ export function PublicShell({
   useEffect(() => {
     setBaseUrl(resolveClientBaseUrl(store.publicBaseUrl, initialBaseUrl));
   }, [store.publicBaseUrl, initialBaseUrl]);
+
+  useEffect(() => {
+    function onScroll() {
+      setShowTopBtn(window.scrollY > 420);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -344,6 +355,18 @@ export function PublicShell({
           <span>QR</span>
         </button>
       </nav>
+
+      {/* Scroll-to-Top Floating Button */}
+      {showTopBtn && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          aria-label="Scroll to top"
+          className="no-print fixed bottom-24 right-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#081d48] shadow-lg backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-[#104edf] hover:text-[#104edf] md:bottom-6 md:right-6"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </button>
+      )}
 
       {/* Auto-Domain Counter QR Modal */}
       {showQrModal && (
