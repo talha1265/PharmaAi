@@ -1,14 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" fill="none">
-  <rect width="240" height="280" rx="16" fill="#ECFEFF"/>
-  <rect x="0" y="210" width="240" height="70" fill="#0F766E"/>
-  <circle cx="120" cy="96" r="46" fill="#FDE68A"/>
-  <path d="M74 92c0-28 20-48 46-48s46 20 46 48c-8-14-24-22-46-22s-38 8-46 22z" fill="#1E293B"/>
-  <circle cx="105" cy="98" r="4" fill="#0F172A"/>
-  <circle cx="135" cy="98" r="4" fill="#0F172A"/>
-  <path d="M108 116c7 6 17 6 24 0" stroke="#9A3412" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M52 240c6-44 32-68 68-68s62 24 68 68H52z" fill="#FFFFFF"/>
-  <path d="M98 172l22 36 22-36" stroke="#0F766E" stroke-width="4" stroke-linejoin="round"/>
-  <rect x="136" y="196" width="30" height="18" rx="3" fill="#0F766E"/>
-  <path d="M151 200v10M146 205h10" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-  <text x="120" y="254" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13" font-weight="700">UPPC REGISTERED</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 192" fill="none">
+  <rect width="160" height="192" fill="#F1F5F9"/>
+  <circle cx="80" cy="68" r="28" fill="#CBD5E1"/>
+  <path d="M32 168c0-26.51 21.49-48 48-48s48 21.49 48 48v24H32v-24z" fill="#CBD5E1"/>
 </svg>

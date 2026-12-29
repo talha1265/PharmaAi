@@ -192,7 +192,7 @@ export function PharmacistsManager({
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-800"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#143a60] px-4 py-2 text-xs font-medium text-white hover:bg-[#0f2d4c]"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Pharmacist
@@ -203,13 +203,13 @@ export function PharmacistsManager({
         {pharmacists.map((ph) => (
           <div
             key={ph.id}
-            className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+            className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={ph.photoUrl || "/images/pharmacist-1.svg"}
               alt={ph.fullName}
-              className="h-28 w-24 shrink-0 rounded-xl border border-slate-200 object-cover"
+              className="h-28 w-24 shrink-0 rounded-lg border border-slate-200 object-cover object-top"
             />
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -220,21 +220,21 @@ export function PharmacistsManager({
                   <button
                     type="button"
                     onClick={() => openEdit(ph)}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-teal-700"
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(ph)}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-700"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               </div>
               <p className="text-xs text-slate-600">{ph.qualification}</p>
-              <p className="font-mono text-xs font-bold text-teal-800">
+              <p className="font-mono text-xs font-semibold text-[#143a60]">
                 {ph.uppcRegNumber}
               </p>
               <p className="text-xs text-slate-500">

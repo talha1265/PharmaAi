@@ -35,32 +35,32 @@ const THEMES: Record<
     subtext: string;
   }
 > = {
-  teal: {
-    label: "Clinical Teal",
-    border: "border-teal-800",
-    header: "bg-gradient-to-br from-teal-900 to-emerald-800",
-    badgeBg: "bg-teal-950/60",
-    badgeText: "text-teal-100",
-    qrFrame: "border-teal-300 bg-teal-50/40",
-    subtext: "text-teal-100",
-  },
   navy: {
-    label: "Executive Navy",
-    border: "border-indigo-950",
-    header: "bg-gradient-to-br from-slate-900 to-indigo-950",
+    label: "Official Navy",
+    border: "border-[#143a60]",
+    header: "bg-[#143a60]",
     badgeBg: "bg-white/10",
-    badgeText: "text-indigo-100",
-    qrFrame: "border-indigo-200 bg-indigo-50/40",
-    subtext: "text-indigo-100",
+    badgeText: "text-slate-100",
+    qrFrame: "border-slate-200 bg-slate-50",
+    subtext: "text-slate-200",
   },
   slate: {
-    label: "Classic Slate",
-    border: "border-slate-800",
+    label: "Minimal Slate",
+    border: "border-slate-900",
     header: "bg-slate-900",
     badgeBg: "bg-white/10",
     badgeText: "text-slate-200",
-    qrFrame: "border-slate-300 bg-slate-50",
+    qrFrame: "border-slate-200 bg-slate-50",
     subtext: "text-slate-300",
+  },
+  teal: {
+    label: "Pharmacy Green",
+    border: "border-emerald-900",
+    header: "bg-emerald-900",
+    badgeBg: "bg-white/10",
+    badgeText: "text-emerald-50",
+    qrFrame: "border-slate-200 bg-slate-50",
+    subtext: "text-emerald-100",
   },
 };
 
@@ -76,7 +76,7 @@ export function QrStandeeStudio({
   pharmacists,
 }: QrStandeeStudioProps) {
   const toast = useToast();
-  const [theme, setTheme] = useState<ThemeId>("teal");
+  const [theme, setTheme] = useState<ThemeId>("navy");
   const [size, setSize] = useState<SizeId>("a4");
   const [copied, setCopied] = useState(false);
 
@@ -189,7 +189,7 @@ export function QrStandeeStudio({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#143a60] px-4 py-2 text-xs font-medium text-white hover:bg-[#0f2d4c]"
             >
               <Printer className="h-3.5 w-3.5" />
               Print Standee
