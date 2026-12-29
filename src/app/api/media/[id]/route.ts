@@ -27,12 +27,14 @@ export async function GET(
     return new NextResponse("Not found", { status: 404 });
   }
 
+  const safeName = asset.filename.replace(/["\\/\r\n]/g, "_");
   const buffer = Buffer.from(asset.dataBase64, "base64");
   return new NextResponse(buffer, {
     status: 200,
     headers: {
       "Content-Type": asset.mimeType,
       "Content-Length": String(buffer.length),
+      "Content-Disposition": `inline; filename="${safeName}"`,
       "Cache-Control": "public, max-age=86400",
     },
   });

@@ -187,7 +187,7 @@ export function AdminDashboard({
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-20 md:pb-10">
+    <div className="min-h-screen bg-[#f8f9fb] pb-24 md:pb-10">
       {/* Clean White Header */}
       <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -457,39 +457,39 @@ export function AdminDashboard({
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white px-1 py-1.5 md:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 px-1 py-2 backdrop-blur-sm md:hidden">
         {[
           {
             id: "overview" as TabId,
             label: "Home",
-            icon: <LayoutDashboard className="h-4 w-4" />,
+            icon: <LayoutDashboard className="h-6 w-6" />,
           },
           {
             id: "medicines" as TabId,
             label: "Stock",
-            icon: <Package className="h-4 w-4" />,
+            icon: <Package className="h-6 w-6" />,
           },
           {
             id: "licenses" as TabId,
             label: "Licenses",
-            icon: <FileBadge2 className="h-4 w-4" />,
+            icon: <FileBadge2 className="h-6 w-6" />,
           },
           {
             id: "pharmacists" as TabId,
             label: "Staff",
-            icon: <UserCheck className="h-4 w-4" />,
+            icon: <UserCheck className="h-6 w-6" />,
           },
           {
             id: "qr" as TabId,
             label: "QR",
-            icon: <QrCode className="h-4 w-4" />,
+            icon: <QrCode className="h-6 w-6" />,
           },
         ].map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-medium ${
+            className={`flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold ${
               tab === item.id ? "text-[#143a60]" : "text-slate-500"
             }`}
           >

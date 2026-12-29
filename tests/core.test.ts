@@ -19,6 +19,7 @@ import {
   parseTabularRows,
 } from "../src/lib/import-parser";
 import { checkRateLimit, resetRateLimit } from "../src/lib/rate-limit";
+import { isPdfDocumentUrl } from "../src/components/DocumentPreviewModal";
 import type { DrugLicense, Pharmacist, Store } from "../src/db/schema";
 
 test("password hashing and verification works securely", () => {
@@ -205,4 +206,12 @@ test("rate limiter enforces limit and resets cleanly", () => {
 
   resetRateLimit(key);
   assert.equal(checkRateLimit(key, 3, 60_000).allowed, true);
+});
+
+test("PDF document URL detector identifies PDFs and images accurately", () => {
+  assert.equal(isPdfDocumentUrl("/api/media/12?type=pdf"), true);
+  assert.equal(isPdfDocumentUrl("https://example.com/form20.PDF"), true);
+  assert.equal(isPdfDocumentUrl("/api/media/12"), false);
+  assert.equal(isPdfDocumentUrl("https://example.com/scan.png"), false);
+  assert.equal(isPdfDocumentUrl(""), false);
 });

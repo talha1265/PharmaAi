@@ -15,6 +15,9 @@
     "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource/noto-sans-devanagari": "^6.0.0",
     "@neondatabase/serverless": "^0.10.4",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.38.4",

@@ -43,6 +43,7 @@ import {
 } from "@/lib/compliance";
 import { dict, type Lang } from "@/lib/i18n";
 import { QrCodeDisplay } from "./QrCodeDisplay";
+import { DocumentPreviewModal } from "./DocumentPreviewModal";
 import { useToast } from "./ui/ToastProvider";
 
 interface PublicStorefrontProps {
@@ -205,7 +206,7 @@ export function PublicStorefront({
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] pb-20 text-slate-900 md:pb-12">
+    <div className="min-h-screen bg-[#f8f9fb] pb-24 text-slate-900 md:pb-12">
       {/* Minimal Official Notice Bar */}
       <div className="bg-slate-900 text-slate-200">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1.5 text-[11px] sm:px-6">
@@ -1039,34 +1040,34 @@ export function PublicStorefront({
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 py-1.5 backdrop-blur-sm md:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur-sm md:hidden">
         <a
           href="#licenses"
-          className="flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium text-slate-600"
+          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-slate-600 active:text-[#143a60]"
         >
-          <ShieldCheck className="h-4 w-4 text-slate-700" />
+          <ShieldCheck className="h-6 w-6 text-slate-700" />
           <span>{t.navLicenses}</span>
         </a>
         <a
           href="#pharmacists"
-          className="flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium text-slate-600"
+          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-slate-600 active:text-[#143a60]"
         >
-          <UserCheck className="h-4 w-4 text-slate-700" />
+          <UserCheck className="h-6 w-6 text-slate-700" />
           <span>{t.navPharmacists}</span>
         </a>
         <a
           href="#stock"
-          className="flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium text-slate-600"
+          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-slate-600 active:text-[#143a60]"
         >
-          <Package className="h-4 w-4 text-slate-700" />
+          <Package className="h-6 w-6 text-slate-700" />
           <span>{t.navStock}</span>
         </a>
         <button
           type="button"
           onClick={() => setShowQrModal(true)}
-          className="flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium text-[#143a60]"
+          className="flex flex-col items-center justify-center gap-1 py-0.5 text-[11px] font-semibold text-[#143a60]"
         >
-          <QrCode className="h-4 w-4" />
+          <QrCode className="h-6 w-6" />
           <span>QR Code</span>
         </button>
       </nav>
@@ -1267,45 +1268,18 @@ export function PublicStorefront({
         </div>
       )}
 
-      {/* License Document Preview Modal */}
-      {previewDoc && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4"
-          onClick={() => setPreviewDoc(null)}
-        >
-          <div
-            className="animate-modal-in w-full max-w-2xl rounded-t-2xl border border-slate-200 bg-white p-5 shadow-xl sm:rounded-xl sm:p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <span className="font-mono text-xs font-semibold text-slate-500">
-                  {previewDoc.formType} · {previewDoc.licenseNumber}
-                </span>
-                <h3 className="text-sm font-bold text-slate-900">
-                  {previewDoc.formTitle}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewDoc(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 flex max-h-[65vh] items-center justify-center overflow-auto rounded-lg bg-slate-50 p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewDoc.documentUrl || ""}
-                alt={`${previewDoc.formType} Copy`}
-                className="max-h-[60vh] rounded object-contain"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {/* License Document Preview Modal (Supports PDF & Images) */}
+      <DocumentPreviewModal
+        open={Boolean(previewDoc)}
+        title={previewDoc?.formTitle ?? "Drug License"}
+        subtitle={
+          previewDoc
+            ? `${previewDoc.formType} · ${previewDoc.licenseNumber}`
+            : undefined
+        }
+        url={previewDoc?.documentUrl ?? ""}
+        onClose={() => setPreviewDoc(null)}
+      />
     </div>
   );
 }
