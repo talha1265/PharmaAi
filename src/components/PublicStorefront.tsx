@@ -209,149 +209,194 @@ export function PublicStorefront({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f7f5] pb-24 text-zinc-900 md:pb-0">
+    <div
+      id="home"
+      className="flex min-h-screen flex-col bg-white pb-24 text-[#081d48] md:pb-0"
+    >
       {/* Top Regulatory Bar */}
-      <div className="border-b border-zinc-200 bg-zinc-100 text-zinc-600">
+      <div className="border-b border-slate-200/80 bg-[#f6f8fc] text-[#506080]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1.5 text-[11px] sm:px-6">
           <span className="truncate font-medium">{t.topDirectiveBadge}</span>
-          <span className="hidden text-zinc-500 sm:inline">
-            {t.publicAccessNote}
-          </span>
+          <span className="hidden sm:inline">{t.publicAccessNote}</span>
         </div>
       </div>
 
-      {/* Classic Pharmacy Header */}
-      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            {/* Classic Green Pharmacy Cross Mark */}
-            <div
+      {/* AnandPharmacy-Style Clean Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-[74px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          {/* Cross + Heart Brand Mark */}
+          <a
+            href="#home"
+            className="flex min-w-0 items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#081d48] sm:text-xl"
+          >
+            <svg
+              viewBox="0 0 44 44"
+              className="h-9 w-9 shrink-0 text-[#104edf]"
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#15803d] text-white"
             >
-              <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current">
-                <path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5V4z" />
-              </svg>
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-zinc-900 sm:text-base">
-                {lang === "hi" && store.storeNameHi
-                  ? store.storeNameHi
-                  : store.storeName}
-              </p>
-              <p className="truncate text-xs text-zinc-500">
-                {store.city}, {store.district} – {store.pincode}
-              </p>
-            </div>
-          </div>
+              <path
+                fill="currentColor"
+                d="M14 4Q14 1 17 1H27Q30 1 30 4V14H40Q43 14 43 17V27Q43 30 40 30H30V40Q30 43 27 43H17Q14 43 14 40V30H4Q1 30 1 27V17Q1 14 4 14H14Z"
+              />
+              <path
+                fill="white"
+                d="M22 30L14 22C9 16 17 11 22 17C27 11 35 16 30 22Z"
+              />
+            </svg>
+            <span className="truncate">
+              {lang === "hi" && store.storeNameHi
+                ? store.storeNameHi
+                : store.storeName}
+            </span>
+          </a>
 
+          {/* Center Nav Links */}
+          <nav className="no-print hidden items-center gap-6 text-sm font-semibold text-[#081d48] lg:flex">
+            <a
+              href="#home"
+              className="relative text-[#104edf] after:absolute after:-bottom-1.5 after:left-1/5 after:right-1/5 after:h-[3px] after:rounded-full after:bg-[#104edf]"
+            >
+              {t.navOverview}
+            </a>
+            <a href="#pharmacists" className="transition hover:text-[#104edf]">
+              {t.navPharmacists}
+            </a>
+            <a href="#licenses" className="transition hover:text-[#104edf]">
+              {t.navLicenses}
+            </a>
+            <a href="#stock" className="transition hover:text-[#104edf]">
+              {t.navStock}
+            </a>
+            <a href="#audit" className="transition hover:text-[#104edf]">
+              {t.navAudit}
+            </a>
+          </nav>
+
+          {/* Right Action Controls */}
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setLang(lang === "en" ? "hi" : "en")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
             >
-              <Globe className="h-3.5 w-3.5 text-zinc-500" />
-              <span>{lang === "en" ? "हिंदी" : "English"}</span>
+              <Globe className="h-3.5 w-3.5" />
+              <span>{lang === "en" ? "हिंदी" : "EN"}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setShowQrModal(true)}
-              className="no-print hidden h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 sm:inline-flex"
+            <a
+              href={`tel:${store.phone.replace(/\s+/g, "")}`}
+              className="no-print hidden h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-4 text-xs font-semibold text-white transition hover:brightness-95 sm:inline-flex"
             >
-              <QrCode className="h-3.5 w-3.5 text-zinc-600" />
-              <span>{t.scanCounterQr}</span>
-            </button>
+              <Phone className="h-3.5 w-3.5" />
+              <span>{t.callNow}</span>
+            </a>
 
             <Link
               href="/admin"
-              className="no-print inline-flex h-8 items-center gap-1.5 rounded-md bg-zinc-900 px-3 text-xs font-medium text-white hover:bg-zinc-800"
+              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:bg-slate-50"
             >
-              <Lock className="h-3 w-3" />
-              <span>{t.adminLogin}</span>
+              <Lock className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{t.adminLogin}</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Clean Document-Style Store Masthead (No Dark Hero Box, No KPI Bloat) */}
-        <section
-          id="overview"
-          className="scroll-mt-20 rounded-lg border border-zinc-200 bg-white"
+      {/* Storefront Illustration Banner + Curved White Arch */}
+      <div className="relative w-full overflow-hidden bg-[#dce8ff]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/pharmacy-storefront.svg"
+          alt={`${store.storeName} storefront illustration`}
+          className="block max-h-[340px] w-full object-cover object-center sm:max-h-[380px]"
+        />
+        <svg
+          viewBox="0 0 1000 50"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-px left-0 h-[6vw] min-h-[26px] w-full sm:h-[4vw]"
         >
-          <div className="flex flex-col justify-between gap-5 border-b border-zinc-200 p-5 sm:p-6 lg:flex-row lg:items-start">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-semibold text-[#15803d]">
-                  {store.storeType === "hospital"
-                    ? t.hospitalStoreBadge
-                    : t.retailStoreBadge}
-                </span>
-                <span className="text-zinc-300">|</span>
-                <span className="font-mono text-zinc-600">
-                  {store.fsdaCircularRef}
-                </span>
-              </div>
+          <path fill="#ffffff" d="M0 0Q500 96 1000 0V50H0Z" />
+        </svg>
+      </div>
 
-              <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">
-                {lang === "hi" && store.storeNameHi
-                  ? store.storeNameHi
-                  : store.storeName}
-              </h1>
-              {store.storeNameHi && lang === "en" && (
-                <p className="text-sm text-zinc-500">{store.storeNameHi}</p>
-              )}
+      {/* Centered Bold Editorial Hero Intro */}
+      <section className="bg-white px-4 pb-10 pt-6 text-center sm:px-6 sm:pb-14 sm:pt-10">
+        <div className="mx-auto max-w-4xl">
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#104edf]">
+            {store.storeType === "hospital"
+              ? t.hospitalStoreBadge
+              : t.retailStoreBadge}{" "}
+            · {store.fsdaCircularRef}
+          </p>
 
-              <p className="text-xs leading-relaxed text-zinc-600 sm:text-sm">
-                {store.addressLine1}
-                {store.addressLine2 ? `, ${store.addressLine2}` : ""},{" "}
-                {store.city}, {store.district}, {store.state} –{" "}
-                <span className="font-mono font-medium text-zinc-800">
-                  {store.pincode}
-                </span>
-              </p>
+          <h1 className="mt-3 text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-[#081d48] sm:text-6xl lg:text-[68px]">
+            <span>{t.heroLine1}</span>
+            <em className="block not-italic text-[#104edf]">
+              {t.heroLine2}
+            </em>
+          </h1>
 
-              <div className="no-print flex flex-wrap items-center gap-2 pt-2 text-xs">
-                <a
-                  href={`tel:${store.phone.replace(/\s+/g, "")}`}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#15803d] px-3 font-medium text-white hover:bg-[#166534]"
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  {t.callStore}: {store.phone}
-                </a>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 font-medium text-zinc-700 hover:bg-zinc-50"
-                >
-                  <MapPin className="h-3.5 w-3.5 text-zinc-500" />
-                  {t.directions}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 font-medium text-zinc-700 hover:bg-zinc-50 sm:hidden"
-                >
-                  <QrCode className="h-3.5 w-3.5 text-zinc-500" />
-                  QR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="hidden h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 font-medium text-zinc-700 hover:bg-zinc-50 sm:inline-flex"
-                >
-                  <Printer className="h-3.5 w-3.5 text-zinc-500" />
-                  {t.printSummary}
-                </button>
-              </div>
-            </div>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#506080] sm:text-base">
+            <strong className="font-semibold text-[#081d48]">
+              {lang === "hi" && store.storeNameHi
+                ? store.storeNameHi
+                : store.storeName}
+            </strong>{" "}
+            — {store.addressLine1}
+            {store.addressLine2 ? `, ${store.addressLine2}` : ""}, {store.city},{" "}
+            {store.district} ({store.pincode})
+          </p>
 
-            {/* Plain Registry Verification Stamp */}
-            <div className="shrink-0 rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-xs lg:w-72">
-              <div className="flex items-center gap-2 font-semibold text-zinc-900">
+          {/* Rounded Pill Hero CTAs */}
+          <div className="no-print mt-7 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="#stock"
+              className="inline-flex items-center gap-2 rounded-full bg-[#104edf] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-95"
+            >
+              <Package className="h-4 w-4" />
+              {t.medicineStockBtn} ({medicines.length})
+            </a>
+
+            <a
+              href="#licenses"
+              className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#104edf] bg-white px-6 py-3 text-sm font-semibold text-[#104edf] transition hover:-translate-y-0.5 hover:bg-blue-50/50"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {t.drugLicenceBtn}
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setShowQrModal(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#081d48] transition hover:-translate-y-0.5 hover:border-[#104edf] hover:text-[#104edf]"
+            >
+              <QrCode className="h-4 w-4" />
+              {t.scanCounterQr}
+            </button>
+
+            <a
+              href={mapsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#081d48] transition hover:-translate-y-0.5 hover:border-[#104edf] hover:text-[#104edf]"
+            >
+              <MapPin className="h-4 w-4" />
+              {t.directions}
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <main className="w-full flex-1 bg-[#f7f8fb] py-8">
+        <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
+          {/* Store Compliance Record Strip */}
+          <section
+            id="overview"
+            className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white"
+          >
+            <div className="flex flex-col justify-between gap-4 border-b border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#081d48]">
                 {weekly.state === "compliant" ? (
                   <CheckCircle2 className="h-4 w-4 text-[#15803d]" />
                 ) : weekly.state === "due_soon" ? (
@@ -366,77 +411,90 @@ export function PublicStorefront({
                       ? t.dueSoonLabel
                       : t.overdueLabel}
                 </span>
-              </div>
-              <dl className="mt-2 space-y-1 text-zinc-600">
-                <div className="flex justify-between gap-2">
-                  <dt>{t.lastStockSync}:</dt>
-                  <dd className="font-medium text-zinc-900">
+                <span className="text-slate-300">·</span>
+                <span className="font-normal text-[#506080]">
+                  {t.lastStockSync}:{" "}
+                  <strong className="font-semibold text-[#081d48]">
                     {formatIndianDateTime(store.lastStockSyncedAt)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt>{t.nextSyncDue}:</dt>
-                  <dd className="tabular-nums font-medium text-zinc-900">
+                  </strong>
+                </span>
+              </div>
+
+              <div className="no-print flex items-center gap-3 text-xs">
+                <span className="tabular-nums text-[#506080]">
+                  {t.nextSyncDue}:{" "}
+                  <strong className="text-[#081d48]">
                     {weekly.daysRemaining} {t.days}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-
-          {/* Flat 4-Column Store Record Strip */}
-          <dl className="grid divide-y divide-zinc-200 text-xs sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-            <div className="p-4 sm:px-6">
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                {t.proprietor}
-              </dt>
-              <dd className="mt-1 font-semibold text-zinc-900">
-                {store.proprietorName}
-              </dd>
-              <dd className="mt-0.5 text-zinc-500">
-                {store.constitution}
-                {store.gstin ? ` · GSTIN ${store.gstin}` : ""}
-              </dd>
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 font-semibold text-[#081d48] hover:bg-slate-50 sm:inline-flex"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  {t.printSummary}
+                </button>
+              </div>
             </div>
 
-            <div className="p-4 sm:px-6">
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                {t.openingHours}
-              </dt>
-              <dd className="mt-1 font-semibold text-zinc-900">
-                {store.openingHours}
-              </dd>
-              <dd className="mt-0.5 text-zinc-500">
-                <Clock className="mr-1 inline h-3 w-3 text-zinc-400" />
-                {store.city}
-              </dd>
-            </div>
-
-            <div className="p-4 sm:px-6">
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                {t.contact}
-              </dt>
-              <dd className="mt-1 font-semibold text-zinc-900">
-                {store.phone}
-              </dd>
-              {store.email && (
-                <dd className="mt-0.5 break-all text-zinc-500">
-                  <Mail className="mr-1 inline h-3 w-3 text-zinc-400" />
-                  {store.email}
+            <dl className="grid divide-y divide-slate-100 text-xs sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+              <div className="p-4 sm:px-6">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.proprietor}
+                </dt>
+                <dd className="mt-1 font-semibold text-[#081d48]">
+                  {store.proprietorName}
                 </dd>
-              )}
-            </div>
+                <dd className="mt-0.5 text-[#506080]">
+                  {store.constitution}
+                  {store.gstin ? ` · GSTIN ${store.gstin}` : ""}
+                </dd>
+              </div>
 
-            <div className="p-4 sm:px-6">
-              <dt className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                {t.fsdaDivision}
-              </dt>
-              <dd className="mt-1 font-medium leading-snug text-zinc-800">
-                {store.fsdaDivision}
-              </dd>
-            </div>
-          </dl>
-        </section>
+              <div className="p-4 sm:px-6">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.openingHours}
+                </dt>
+                <dd className="mt-1 font-semibold text-[#081d48]">
+                  {store.openingHours}
+                </dd>
+                <dd className="mt-0.5 text-[#506080]">
+                  <Clock className="mr-1 inline h-3 w-3 text-slate-400" />
+                  {store.city}
+                </dd>
+              </div>
+
+              <div className="p-4 sm:px-6">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.contact}
+                </dt>
+                <dd className="mt-1 font-semibold text-[#081d48]">
+                  <a
+                    href={`tel:${store.phone.replace(/\s+/g, "")}`}
+                    className="hover:text-[#104edf]"
+                  >
+                    {store.phone}
+                  </a>
+                </dd>
+                {store.email && (
+                  <dd className="mt-0.5 break-all text-[#506080]">
+                    <Mail className="mr-1 inline h-3 w-3 text-slate-400" />
+                    {store.email}
+                  </dd>
+                )}
+              </div>
+
+              <div className="p-4 sm:px-6">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {t.fsdaDivision}
+                </dt>
+                <dd className="mt-1 font-medium leading-snug text-[#081d48]">
+                  {store.fsdaDivision}
+                </dd>
+              </div>
+            </dl>
+          </section>
 
         {/* Licenses & Registered Pharmacists (Registry Panels) */}
         <div className="grid gap-6 lg:grid-cols-12">
@@ -1056,6 +1114,7 @@ export function PublicStorefront({
             ))}
           </div>
         </section>
+        </div>
       </main>
 
       {/* Plain, Authentic Light Store Footer (No Dark SaaS Columns) */}

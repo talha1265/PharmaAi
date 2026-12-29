@@ -96,6 +96,11 @@ export const dict = {
     footerQuickLinks: "Quick Verification",
     footerStoreInfo: "Licensed Premises",
     footerComplianceTitle: "Regulatory Compliance",
+    heroLine1: "Your Neighbourhood",
+    heroLine2: "pharmacy",
+    callNow: "Call Now",
+    drugLicenceBtn: "Drug Licence",
+    medicineStockBtn: "Medicine Stock",
   },
   hi: {
     topDirectiveBadge: "यूपी एफएसडीए अनुपालन पोर्टल • परिपत्र FSDA/OC/2026-27/3208",
@@ -192,5 +197,10 @@ export const dict = {
     footerQuickLinks: "त्वरित सत्यापन",
     footerStoreInfo: "लाइसेंस प्राप्त परिसर",
     footerComplianceTitle: "नियामक अनुपालन",
+    heroLine1: "आपका विश्वसनीय",
+    heroLine2: "मेडिकल स्टोर",
+    callNow: "कॉल करें",
+    drugLicenceBtn: "ड्रग लाइसेंस",
+    medicineStockBtn: "दवा स्टॉक",
   },
 } as const;

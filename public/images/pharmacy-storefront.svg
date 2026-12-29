@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 420" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DCE8FF"/>
+      <stop offset="100%" stop-color="#F1F6FF"/>
+    </linearGradient>
+    <linearGradient id="awningBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#104EDF"/>
+      <stop offset="100%" stop-color="#0B3BB3"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E0EDFF"/>
+      <stop offset="100%" stop-color="#C7DCFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft Daylight Sky -->
+  <rect width="1440" height="420" fill="url(#sky)"/>
+
+  <!-- Distant City / Trees Silhouette -->
+  <rect x="60" y="180" width="160" height="240" rx="8" fill="#D1E0FA"/>
+  <rect x="90" y="210" width="32" height="44" rx="4" fill="#BDD2F7"/>
+  <rect x="148" y="210" width="32" height="44" rx="4" fill="#BDD2F7"/>
+  <rect x="90" y="276" width="32" height="44" rx="4" fill="#BDD2F7"/>
+  <rect x="148" y="276" width="32" height="44" rx="4" fill="#BDD2F7"/>
+
+  <rect x="1220" y="160" width="170" height="260" rx="8" fill="#D1E0FA"/>
+  <rect x="1250" y="196" width="34" height="44" rx="4" fill="#BDD2F7"/>
+  <rect x="1312" y="196" width="34" height="44" rx="4" fill="#BDD2F7"/>
+  <rect x="1250" y="264" width="34" height="44" rx="4" fill="#BDD2F7"/>
+  <rect x="1312" y="264" width="34" height="44" rx="4" fill="#BDD2F7"/>
+
+  <!-- Left & Right Trees -->
+  <ellipse cx="320" cy="310" rx="74" ry="86" fill="#9AC5B0"/>
+  <ellipse cx="290" cy="336" rx="54" ry="62" fill="#7FB198"/>
+  <rect x="313" y="340" width="14" height="80" rx="4" fill="#5E7A70"/>
+
+  <ellipse cx="1120" cy="306" rx="78" ry="90" fill="#9AC5B0"/>
+  <ellipse cx="1152" cy="334" rx="56" ry="64" fill="#7FB198"/>
+  <rect x="1113" y="340" width="14" height="80" rx="4" fill="#5E7A70"/>
+
+  <!-- Pharmacy Building Main Facade -->
+  <rect x="390" y="102" width="660" height="318" rx="12" fill="#FFFFFF" stroke="#C5D5F2" stroke-width="3"/>
+  <!-- Upper Parapet -->
+  <rect x="378" y="88" width="684" height="30" rx="8" fill="#081D48"/>
+
+  <!-- Circular Illuminated Pharmacy Cross Sign -->
+  <circle cx="720" cy="96" r="50" fill="#FFFFFF" stroke="#104EDF" stroke-width="6"/>
+  <path d="M708 66H732V84H750V108H732V126H708V108H690V84H708V66Z" fill="#008A56"/>
+
+  <!-- Striped Awning -->
+  <path d="M398 158H1042L1064 218H376L398 158Z" fill="url(#awningBlue)"/>
+  <g fill="#FFFFFF" opacity="0.92">
+    <path d="M430 158H482L472 218H416L430 158Z"/>
+    <path d="M538 158H590L586 218H530L538 158Z"/>
+    <path d="M646 158H698L698 218H644L646 158Z"/>
+    <path d="M754 158H806L812 218H758L754 158Z"/>
+    <path d="M862 158H914L924 218H870L862 158Z"/>
+    <path d="M970 158H1022L1036 218H982L970 158Z"/>
+  </g>
+  <!-- Awning Scallops -->
+  <rect x="376" y="216" width="688" height="10" rx="5" fill="#0B3BB3"/>
+
+  <!-- Left Display Window with Medicine Shelves -->
+  <rect x="424" y="246" width="206" height="142" rx="10" fill="url(#glass)" stroke="#9AB8ED" stroke-width="3"/>
+  <line x1="436" y1="294" x2="618" y2="294" stroke="#89ACEB" stroke-width="3"/>
+  <line x1="436" y1="342" x2="618" y2="342" stroke="#89ACEB" stroke-width="3"/>
+  <!-- Medicine Boxes on Left Shelves -->
+  <rect x="448" y="264" width="26" height="28" rx="3" fill="#104EDF"/>
+  <rect x="480" y="270" width="22" height="22" rx="3" fill="#008A56"/>
+  <rect x="510" y="262" width="32" height="30" rx="3" fill="#FFFFFF" stroke="#104EDF" stroke-width="2"/>
+  <rect x="550" y="268" width="24" height="24" rx="3" fill="#F59E0B"/>
+  <rect x="454" y="312" width="30" height="28" rx="3" fill="#008A56"/>
+  <rect x="492" y="316" width="28" height="24" rx="3" fill="#FFFFFF" stroke="#081D48" stroke-width="2"/>
+  <rect x="528" y="310" width="26" height="30" rx="3" fill="#104EDF"/>
+  <rect x="562" y="318" width="32" height="22" rx="3" fill="#93C5FD"/>
+
+  <!-- Center Glass Entrance Door -->
+  <rect x="658" y="246" width="124" height="174" rx="8" fill="#081D48"/>
+  <rect x="668" y="256" width="48" height="154" rx="4" fill="url(#glass)"/>
+  <rect x="724" y="256" width="48" height="154" rx="4" fill="url(#glass)"/>
+  <rect x="708" y="324" width="5" height="28" rx="2" fill="#081D48"/>
+  <rect x="727" y="324" width="5" height="28" rx="2" fill="#081D48"/>
+
+  <!-- Right Display Window with Medicine Shelves -->
+  <rect x="810" y="246" width="206" height="142" rx="10" fill="url(#glass)" stroke="#9AB8ED" stroke-width="3"/>
+  <line x1="822" y1="294" x2="1004" y2="294" stroke="#89ACEB" stroke-width="3"/>
+  <line x1="822" y1="342" x2="1004" y2="342" stroke="#89ACEB" stroke-width="3"/>
+  <!-- Medicine Boxes on Right Shelves -->
+  <rect x="836" y="266" width="28" height="26" rx="3" fill="#008A56"/>
+  <rect x="872" y="262" width="26" height="30" rx="3" fill="#FFFFFF" stroke="#104EDF" stroke-width="2"/>
+  <rect x="906" y="270" width="30" height="22" rx="3" fill="#104EDF"/>
+  <rect x="944" y="266" width="24" height="26" rx="3" fill="#93C5FD"/>
+  <rect x="842" y="314" width="24" height="26" rx="3" fill="#F59E0B"/>
+  <rect x="874" y="310" width="34" height="30" rx="3" fill="#104EDF"/>
+  <rect x="916" y="316" width="28" height="24" rx="3" fill="#008A56"/>
+  <rect x="952" y="314" width="28" height="26" rx="3" fill="#FFFFFF" stroke="#081D48" stroke-width="2"/>
+
+  <!-- Sidewalk Base -->
+  <rect x="0" y="396" width="1440" height="24" fill="#CBD8F0"/>
+</svg>
