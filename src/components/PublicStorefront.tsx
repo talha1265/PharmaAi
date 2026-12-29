@@ -292,30 +292,30 @@ export function PublicStorefront({
       id="home"
       className="flex min-h-screen flex-col bg-white pb-24 text-[#081d48] md:pb-0"
     >
-      {/* Top Regulatory Bar */}
-      <div className="bg-[#081d48] text-slate-200">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1.5 text-[11px] sm:px-6">
-          <span className="truncate font-medium text-white">
+      {/* Subtle Top Regulatory Strip */}
+      <div className="border-b border-slate-200/70 bg-[#f6f8fc] text-[#506080]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-[11px] sm:px-6 lg:px-10">
+          <span className="truncate font-medium text-[#081d48]/80">
             {t.topDirectiveBadge}
           </span>
-          <span className="hidden shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-blue-100 sm:inline">
+          <span className="hidden shrink-0 font-medium text-[#506080] sm:inline">
             {t.publicAccessNote}
           </span>
         </div>
       </div>
 
-      {/* Unified Sticky Header with Pill Navigation */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(8,29,72,0.04)]">
-        <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      {/* Clean Spacious Desktop & Mobile Header (anandPharmacy style) */}
+      <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
           {/* Cross + Heart Brand Mark */}
           <a
             href="#home"
             onClick={() => setActiveSection("overview")}
-            className="flex min-w-0 items-center gap-2.5"
+            className="flex min-w-0 shrink items-center gap-2.5 text-[#081d48]"
           >
             <svg
               viewBox="0 0 44 44"
-              className="h-9 w-9 shrink-0 text-[#104edf]"
+              className="h-9 w-9 shrink-0 text-[#104edf] lg:h-10 lg:w-10"
               aria-hidden="true"
             >
               <path
@@ -327,29 +327,39 @@ export function PublicStorefront({
                 d="M22 30L14 22C9 16 17 11 22 17C27 11 35 16 30 22Z"
               />
             </svg>
-            <div className="min-w-0">
-              <p className="truncate text-base font-extrabold tracking-tight text-[#081d48] sm:text-lg">
-                {lang === "hi" && store.storeNameHi
-                  ? store.storeNameHi
-                  : store.storeName}
-              </p>
-              <p className="hidden truncate text-[11px] font-medium text-[#506080] sm:block">
-                {store.city}, {store.state} · {store.fsdaCircularRef}
-              </p>
-            </div>
+            <span className="truncate text-base font-extrabold tracking-tight text-[#081d48] sm:text-lg lg:text-[21px]">
+              {lang === "hi" && store.storeNameHi
+                ? store.storeNameHi
+                : store.storeName}
+            </span>
           </a>
 
-          {/* Center Segmented Nav Links */}
+          {/* Open, Airy Desktop Nav Links */}
           <nav
             aria-label="Primary sections"
-            className="no-print hidden items-center gap-0.5 rounded-full border border-slate-200/80 bg-[#f4f7ff] p-1 lg:flex"
+            className="no-print hidden shrink-0 items-center gap-5 text-[13px] font-semibold md:flex lg:gap-8 lg:text-[15px]"
           >
             {[
-              { id: "overview", label: t.navOverview },
-              { id: "pharmacists", label: t.navPharmacists },
-              { id: "licenses", label: t.navLicenses },
-              { id: "stock", label: t.navStock },
-              { id: "audit", label: t.navAudit },
+              {
+                id: "overview",
+                label: lang === "hi" ? "विवरण" : "Overview",
+              },
+              {
+                id: "pharmacists",
+                label: lang === "hi" ? "फार्मासिस्ट" : "Pharmacists",
+              },
+              {
+                id: "licenses",
+                label: lang === "hi" ? "लाइसेंस" : "Licenses",
+              },
+              {
+                id: "stock",
+                label: lang === "hi" ? "स्टॉक" : "Stock",
+              },
+              {
+                id: "audit",
+                label: lang === "hi" ? "ऑडिट" : "Audit",
+              },
             ].map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -357,10 +367,10 @@ export function PublicStorefront({
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={() => setActiveSection(item.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`relative py-1 whitespace-nowrap transition-colors ${
                     isActive
-                      ? "bg-white text-[#104edf] shadow-xs"
-                      : "text-[#506080] hover:text-[#081d48]"
+                      ? "text-[#104edf] after:absolute after:-bottom-1 after:left-[20%] after:right-[20%] after:h-[3px] after:rounded-full after:bg-[#104edf]"
+                      : "text-[#081d48]/80 hover:text-[#104edf]"
                   }`}
                 >
                   {item.label}
@@ -370,49 +380,34 @@ export function PublicStorefront({
           </nav>
 
           {/* Right Action Controls */}
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Segmented EN / हिंदी Switcher */}
-            <div className="inline-flex h-9 items-center rounded-full border border-slate-200 bg-[#f4f7ff] p-0.5 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                className={`rounded-full px-2.5 py-1 transition ${
-                  lang === "en"
-                    ? "bg-white text-[#104edf] shadow-xs"
-                    : "text-[#506080] hover:text-[#081d48]"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("hi")}
-                className={`rounded-full px-2.5 py-1 transition ${
-                  lang === "hi"
-                    ? "bg-white text-[#104edf] shadow-xs"
-                    : "text-[#506080] hover:text-[#081d48]"
-                }`}
-              >
-                हिंदी
-              </button>
-            </div>
+          <div className="flex shrink-0 items-center gap-2 lg:gap-2.5">
+            <button
+              type="button"
+              onClick={() => setLang(lang === "en" ? "hi" : "en")}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
+              aria-label="Toggle language"
+            >
+              <Globe className="h-3.5 w-3.5 text-[#104edf]" />
+              <span>{lang === "en" ? "हिंदी" : "EN"}</span>
+            </button>
+
+            <Link
+              href="/admin"
+              aria-label={t.adminLogin}
+              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
+            >
+              <Lock className="h-3.5 w-3.5 text-[#506080]" />
+              <span className="hidden lg:inline">{t.adminLogin}</span>
+            </Link>
 
             <a
               href={`tel:${store.phone.replace(/\s+/g, "")}`}
               aria-label={t.callNow}
-              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-3 text-xs font-semibold text-white transition hover:brightness-95 sm:px-4"
+              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-3.5 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:brightness-95 lg:h-10 lg:px-5 lg:text-sm"
             >
-              <Phone className="h-3.5 w-3.5" />
+              <Phone className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
               <span className="hidden sm:inline">{t.callNow}</span>
             </a>
-
-            <Link
-              href="/admin"
-              className="no-print inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t.adminLogin}</span>
-            </Link>
           </div>
         </div>
       </header>
