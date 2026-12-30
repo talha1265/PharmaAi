@@ -66,7 +66,7 @@ export function LicenseCard({
           : "Expired";
 
   return (
-    <article className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200/90 border-t-[3px] border-t-[#104edf] bg-white p-5 transition hover:border-slate-300">
+    <article className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] border-t-[#104edf] bg-white p-5 shadow-[0_4px_14px_rgba(8,29,72,0.05)] transition hover:border-slate-300 hover:shadow-md">
       <CertificateSealWatermark />
       <div className="relative">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -201,7 +201,7 @@ export function PharmacistCard({
   const isCopied = copiedKey === `ph-${ph.id}`;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-4 overflow-hidden rounded-xl border border-slate-200/80 border-t-[3px] border-t-[#104edf] bg-white p-4 transition hover:border-slate-300">
+    <div className="flex h-full flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] border-t-emerald-600 bg-white p-4 shadow-[0_4px_14px_rgba(8,29,72,0.05)] transition hover:border-slate-300 hover:shadow-md sm:p-5">
       <div className="flex items-start gap-4">
         <div className="relative h-24 w-20 shrink-0">
           <div className="h-full w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs">

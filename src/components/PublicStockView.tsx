@@ -27,6 +27,7 @@ import { PublicShell } from "./PublicShell";
 import { ScheduleDistributionStrip } from "./PublicStorefrontGraphics";
 import { MedicineDetailModal, MedicineLiveCard } from "./PublicCards";
 import { HorizontalScrollRow } from "./HorizontalScrollRow";
+import { ScrollChainBox } from "./ScrollChainBox";
 import { useToast } from "./ui/ToastProvider";
 
 type SortOption = "name" | "mrp_asc" | "mrp_desc" | "qty_desc";
@@ -173,9 +174,9 @@ export function PublicStockView({
       activeRoute="stock"
       initialBaseUrl={initialBaseUrl}
     >
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-7 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-10">
         {/* Header Card */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+        <div className="animate-enter rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <Link
@@ -211,7 +212,7 @@ export function PublicStockView({
         </div>
 
         {/* Inventory Table Container */}
-        <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+        <section className="animate-enter-1 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
           <ScheduleDistributionStrip
             medicines={medicines}
             licenses={licenses}
@@ -425,9 +426,9 @@ export function PublicStockView({
 
           {/* Desktop Table */}
           <div className={viewMode === "table" ? "hidden md:block" : "hidden"}>
-            <div className="premium-scrollbar relative max-h-[580px] overflow-x-auto overflow-y-auto overscroll-contain">
+            <ScrollChainBox className="relative max-h-[560px] overflow-x-auto overflow-y-auto">
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="sticky top-0 z-10 bg-[#f8faff]/95 backdrop-blur-sm shadow-[0_1px_0_0_rgba(226,232,240,0.9)]">
+                <thead className="sticky top-0 z-10 bg-[#f8faff] shadow-[0_1px_0_0_rgba(226,232,240,0.9)]">
                   <tr className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
                   <th className="px-6 py-3.5">{t.brandName}</th>
                   <th className="px-4 py-3.5">{t.genericSalt}</th>
@@ -560,11 +561,14 @@ export function PublicStockView({
                 )}
               </tbody>
             </table>
-            </div>
+            </ScrollChainBox>
           </div>
 
           {/* Mobile Scrollable List */}
-          <div className="premium-scrollbar max-h-[540px] divide-y divide-slate-100 overflow-y-auto overscroll-contain md:hidden">
+          <ScrollChainBox
+            wrapperClassName="md:hidden"
+            className="max-h-[520px] divide-y divide-slate-100 overflow-y-auto"
+          >
             {paginatedMedicines.length === 0 ? (
               <div className="p-8 text-center">
                 <p className="text-sm text-[#506080]">{t.noMedicinesFound}</p>
@@ -628,7 +632,7 @@ export function PublicStockView({
                 </div>
               ))
             )}
-          </div>
+          </ScrollChainBox>
 
           {filteredMedicines.length > 0 && (
             <div className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 bg-[#f8faff] px-4 py-3 text-xs sm:px-6">

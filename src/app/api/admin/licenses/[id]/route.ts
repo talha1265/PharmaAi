@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { drugLicenses, stockAuditLogs } from "@/db/schema";
 import { getPrimaryStore, jsonError, requireAdminApi } from "@/lib/api-helpers";
+import { revalidatePortalCache } from "@/lib/store-data";
 
 export async function PATCH(
   req: NextRequest,
@@ -65,6 +66,7 @@ export async function PATCH(
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({ license: updated });
 }
 
@@ -100,5 +102,6 @@ export async function DELETE(
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({ ok: true });
 }

@@ -30,8 +30,8 @@ interface StoreLocationMapSectionProps {
 
 const DEFAULT_LUCKNOW_COORDS = { lat: 26.8516, lng: 80.9459 };
 const DEFAULT_INDIA_COORDS = { lat: 26.8467, lng: 80.9462 };
-const TILE_OFFSETS_X = [-3, -2, -1, 0, 1, 2, 3];
-const TILE_OFFSETS_Y = [-2, -1, 0, 1, 2];
+const TILE_OFFSETS_X = [-2, -1, 0, 1, 2];
+const TILE_OFFSETS_Y = [-1, 0, 1];
 
 function cleanStreetQuery(store: Store): string {
   const cleanStreet = store.addressLine1
@@ -69,7 +69,9 @@ export function StoreLocationMapSection({
   const [zoom, setZoom] = useState(16);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isNearViewport, setIsNearViewport] = useState(false);
   const [loadedTiles, setLoadedTiles] = useState<Record<string, boolean>>({});
+  const viewportRef = useRef<HTMLDivElement>(null);
   const dragStartRef = useRef<{
     clientX: number;
     clientY: number;
@@ -78,11 +80,31 @@ export function StoreLocationMapSection({
   } | null>(null);
 
   useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setIsNearViewport(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
     setCoords(initialCoords);
     setPan({ x: 0, y: 0 });
   }, [initialCoords]);
 
   useEffect(() => {
+    if (!isNearViewport) return;
     if (extractCoordsFromMapUrl(store.mapDirectionsUrl)) return;
     const controller = new AbortController();
     const queries = [
@@ -117,7 +139,7 @@ export function StoreLocationMapSection({
 
     geocodeAddress();
     return () => controller.abort();
-  }, [store]);
+  }, [store, isNearViewport]);
 
   const fullAddress = `${store.addressLine1}${
     store.addressLine2 ? `, ${store.addressLine2}` : ""
@@ -156,8 +178,8 @@ export function StoreLocationMapSection({
     const dx = e.clientX - dragStartRef.current.clientX;
     const dy = e.clientY - dragStartRef.current.clientY;
     setPan({
-      x: Math.max(-240, Math.min(240, dragStartRef.current.origX + dx)),
-      y: Math.max(-160, Math.min(160, dragStartRef.current.origY + dy)),
+      x: Math.max(-140, Math.min(140, dragStartRef.current.origX + dx)),
+      y: Math.max(-90, Math.min(90, dragStartRef.current.origY + dy)),
     });
   }
 
@@ -311,7 +333,7 @@ export function StoreLocationMapSection({
         </div>
 
         {/* Right Full-Bleed Interactive Map Viewport (Zero Iframe Clipping) */}
-        <div className="bg-[#f8faff] p-3.5 sm:p-5 lg:col-span-7">
+        <div ref={viewportRef} className="bg-[#f8faff] p-3.5 sm:p-5 lg:col-span-7">
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -341,47 +363,51 @@ export function StoreLocationMapSection({
               </g>
             </svg>
 
-            {/* Full-Bleed OpenStreetMap Slippy Tile Grid */}
-            <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
-              {TILE_OFFSETS_Y.map((dy) =>
-                TILE_OFFSETS_X.map((dx) => {
-                  const y = tileInfo.tileY + dy;
-                  if (y < 0 || y >= tileInfo.n) return null;
-                  const x =
-                    ((tileInfo.tileX + dx) % tileInfo.n + tileInfo.n) %
-                    tileInfo.n;
-                  const key = `${zoom}-${x}-${y}`;
-                  const leftPx = (dx - tileInfo.fracX) * 256 + pan.x;
-                  const topPx = (dy - tileInfo.fracY) * 256 + pan.y;
+            {/* Full-Bleed OpenStreetMap Slippy Tile Grid (lazy-mounted near viewport) */}
+            {isNearViewport && (
+              <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+                {TILE_OFFSETS_Y.map((dy) =>
+                  TILE_OFFSETS_X.map((dx) => {
+                    const y = tileInfo.tileY + dy;
+                    if (y < 0 || y >= tileInfo.n) return null;
+                    const x =
+                      ((tileInfo.tileX + dx) % tileInfo.n + tileInfo.n) %
+                      tileInfo.n;
+                    const key = `${zoom}-${x}-${y}`;
+                    const leftPx = (dx - tileInfo.fracX) * 256 + pan.x;
+                    const topPx = (dy - tileInfo.fracY) * 256 + pan.y;
 
-                  return (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={key}
-                      src={`https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`}
-                      alt=""
-                      draggable={false}
-                      onLoad={() =>
-                        setLoadedTiles((prev) =>
-                          prev[key] ? prev : { ...prev, [key]: true }
-                        )
-                      }
-                      style={{
-                        position: "absolute",
-                        left: `calc(50% + ${leftPx}px)`,
-                        top: `calc(50% + ${topPx}px)`,
-                        width: 256,
-                        height: 256,
-                        maxWidth: "none",
-                        maxHeight: "none",
-                        opacity: loadedTiles[key] ? 1 : 0,
-                        transition: "opacity 180ms ease-out",
-                      }}
-                    />
-                  );
-                })
-              )}
-            </div>
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={key}
+                        src={`https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        onLoad={() =>
+                          setLoadedTiles((prev) =>
+                            prev[key] ? prev : { ...prev, [key]: true }
+                          )
+                        }
+                        style={{
+                          position: "absolute",
+                          left: `calc(50% + ${leftPx}px)`,
+                          top: `calc(50% + ${topPx}px)`,
+                          width: 256,
+                          height: 256,
+                          maxWidth: "none",
+                          maxHeight: "none",
+                          opacity: loadedTiles[key] ? 1 : 0,
+                          transition: "opacity 180ms ease-out",
+                        }}
+                      />
+                    );
+                  })
+                )}
+              </div>
+            )}
 
             {/* Pharmacy Location Marker Pin */}
             <div
@@ -397,7 +423,7 @@ export function StoreLocationMapSection({
                   {store.storeName}
                 </span>
                 <div className="relative flex items-center justify-center">
-                  <span className="absolute h-9 w-9 animate-ping rounded-full bg-[#104edf]/25" />
+                  <span className="animate-wa-beacon absolute h-8 w-8 rounded-full bg-[#104edf]/30" />
                   <span className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#104edf] text-white shadow-lg">
                     <MapPin className="h-4 w-4" />
                   </span>
@@ -435,7 +461,7 @@ export function StoreLocationMapSection({
 
             {/* Bottom Floating City Pill & Open Full Map CTA */}
             <div className="no-print pointer-events-none absolute inset-x-3 bottom-3 z-[3] flex flex-wrap items-center justify-between gap-2">
-              <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#081d48] shadow-md backdrop-blur-xs">
+              <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#081d48] shadow-md">
                 <span className="h-2 w-2 rounded-full bg-[#104edf]" />
                 <span>
                   {store.city} · PIN {store.pincode}

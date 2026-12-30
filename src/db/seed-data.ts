@@ -19,6 +19,7 @@ export const DEFAULT_STORE = {
   fsdaDivision: "Office of Assistant Commissioner (Drugs), Lucknow Division, UP FSDA",
   gstin: "09AABCS1429B1Z7",
   publicBaseUrl: "",
+  logoUrl: "",
   heroImageUrl: "/images/pharmacy-storefront.svg",
   heroTitle: "",
   heroHighlight: "",

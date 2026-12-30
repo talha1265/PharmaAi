@@ -37,7 +37,6 @@ const QR_PAGE_TARGETS = [
   { id: "licenses", path: "/licenses", label: "Drug Licenses" },
   { id: "stock", path: "/stock", label: "Live Stock" },
   { id: "pharmacists", path: "/pharmacists", label: "Pharmacists" },
-  { id: "audit", path: "/audit", label: "Audit Log" },
 ];
 
 const THEMES: Record<

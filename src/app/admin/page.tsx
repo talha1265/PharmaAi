@@ -11,6 +11,7 @@ const VALID_TABS = new Set<AdminTabId>([
   "medicines",
   "licenses",
   "pharmacists",
+  "audit",
   "qr",
   "settings",
 ]);

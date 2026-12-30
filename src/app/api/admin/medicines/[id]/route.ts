@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { medicines, stockAuditLogs, stores } from "@/db/schema";
 import { getPrimaryStore, jsonError, requireAdminApi } from "@/lib/api-helpers";
 import { deriveStockStatus } from "@/lib/compliance";
+import { revalidatePortalCache } from "@/lib/store-data";
 
 function parsePrice(val: unknown, fallback: string): string {
   if (val === undefined || val === null || val === "") return fallback;
@@ -96,6 +97,7 @@ export async function PATCH(
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({ medicine: updated });
 }
 
@@ -137,5 +139,6 @@ export async function DELETE(
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({ ok: true });
 }

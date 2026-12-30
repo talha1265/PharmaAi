@@ -30,6 +30,7 @@ export const stores = pgTable("stores", {
   fsdaDivision: text("fsda_division").notNull().default("Office of Assistant Commissioner (Drugs), Uttar Pradesh"),
   gstin: text("gstin").default(""),
   publicBaseUrl: text("public_base_url").default(""),
+  logoUrl: text("logo_url").default(""),
   heroImageUrl: text("hero_image_url").default(""),
   heroTitle: text("hero_title").default(""),
   heroHighlight: text("hero_highlight").default(""),

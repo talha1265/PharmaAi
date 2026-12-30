@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { pharmacists, stockAuditLogs } from "@/db/schema";
 import { getPrimaryStore, jsonError, requireAdminApi } from "@/lib/api-helpers";
+import { revalidatePortalCache } from "@/lib/store-data";
 
 export async function GET() {
   const auth = await requireAdminApi();
@@ -78,5 +79,6 @@ export async function POST(req: NextRequest) {
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({ pharmacist: created }, { status: 201 });
 }

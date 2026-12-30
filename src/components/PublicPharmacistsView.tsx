@@ -47,8 +47,8 @@ export function PublicPharmacistsView({
       activeRoute="pharmacists"
       initialBaseUrl={initialBaseUrl}
     >
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6">
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-7 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-10">
+        <div className="animate-enter rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <Link
@@ -95,7 +95,7 @@ export function PublicPharmacistsView({
             No registered pharmacist records are currently published.
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="animate-enter-1 grid gap-6 md:grid-cols-2">
             {pharmacists.map((ph) => (
               <PharmacistCard
                 key={ph.id}

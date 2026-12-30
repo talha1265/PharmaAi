@@ -8,6 +8,7 @@ import {
   isScheduleCoveredByLicenses,
   normalizeScheduleType,
 } from "@/lib/compliance";
+import { revalidatePortalCache } from "@/lib/store-data";
 
 interface ImportRow {
   brandName: string;
@@ -277,6 +278,7 @@ export async function POST(req: NextRequest) {
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({
     mode,
     importedCount: validRows.length,

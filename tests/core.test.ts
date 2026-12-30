@@ -110,6 +110,7 @@ test("5-point FSDA compliance checklist computes 100% when all disclosures exist
     fsdaDivision: "Lucknow",
     gstin: "",
     publicBaseUrl: "",
+    logoUrl: "",
     heroImageUrl: "",
     heroTitle: "",
     heroHighlight: "",

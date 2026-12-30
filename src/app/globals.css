@@ -6,12 +6,8 @@
 }
 
 :root {
-  --background: #f8f9fb;
-  --foreground: #0f172a;
-}
-
-html {
-  scroll-behavior: smooth;
+  --background: #f7f8fb;
+  --foreground: #081d48;
 }
 
 body {
@@ -33,7 +29,18 @@ h3 {
 @keyframes modalIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes enterUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -41,12 +48,127 @@ h3 {
   }
 }
 
+@keyframes shimmerSweep {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes progressSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(-15%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes waBeacon {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@keyframes floatSoft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
 .animate-modal-in {
-  animation: modalIn 0.16s ease-out;
+  animation: modalIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-toast-in {
-  animation: modalIn 0.18s ease-out;
+  animation: modalIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-enter {
+  animation: enterUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-enter-1 {
+  animation: enterUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+
+.animate-enter-2 {
+  animation: enterUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.animate-enter-3 {
+  animation: enterUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.animate-enter-4 {
+  animation: enterUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.animate-wa-beacon {
+  animation: waBeacon 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-float-soft {
+  animation: floatSoft 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Crisp clickable button motion (GPU transform only) */
+.btn-press {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 140ms ease,
+    box-shadow 180ms ease;
+}
+.btn-press:hover {
+  transform: translateY(-1.5px);
+}
+.btn-press:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    105deg,
+    #eaeff7 22%,
+    #f6f9fe 46%,
+    #eaeff7 70%
+  );
+  background-size: 220% 100%;
+  animation: shimmerSweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.skeleton-shimmer-blue {
+  background: linear-gradient(
+    105deg,
+    #d7e4fe 22%,
+    #edf3ff 46%,
+    #d7e4fe 70%
+  );
+  background-size: 220% 100%;
+  animation: shimmerSweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-progress-slide {
+  animation: progressSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -74,6 +196,23 @@ h3 {
 }
 .premium-scrollbar::-webkit-scrollbar-thumb:hover {
   background-color: #94a3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-enter,
+  .animate-enter-1,
+  .animate-enter-2,
+  .animate-enter-3,
+  .animate-enter-4,
+  .animate-modal-in,
+  .animate-toast-in,
+  .animate-progress-slide,
+  .animate-wa-beacon,
+  .animate-float-soft,
+  .skeleton-shimmer,
+  .skeleton-shimmer-blue {
+    animation: none !important;
+  }
 }
 
 @media print {

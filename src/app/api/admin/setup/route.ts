@@ -4,6 +4,7 @@ import { getDb, isDatabaseConfigured } from "@/db";
 import { stores } from "@/db/schema";
 import { ensureSeeded } from "@/db/seed";
 import { jsonError, requireAdminApi } from "@/lib/api-helpers";
+import { revalidatePortalCache } from "@/lib/store-data";
 
 export async function POST() {
   if (!isDatabaseConfigured()) {
@@ -25,6 +26,7 @@ export async function POST() {
     }
 
     const result = await ensureSeeded();
+    revalidatePortalCache();
     return NextResponse.json(result);
   } catch (err) {
     return jsonError(

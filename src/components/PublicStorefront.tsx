@@ -9,34 +9,30 @@ import {
   Clock,
   Search,
   Download,
-  Printer,
   ChevronRight,
   ChevronDown,
   UserCheck,
   Package,
   ShieldCheck,
   CheckCircle2,
-  AlertTriangle,
-  XCircle,
   ArrowRight,
-  ClipboardList,
   ThermometerSnowflake,
   BadgeCheck,
   FileCheck2,
   HelpCircle,
+  MessageCircle,
+  Megaphone,
   X,
 } from "lucide-react";
 import type {
   DrugLicense,
   Medicine,
   Pharmacist,
-  StockAuditLog,
   Store,
 } from "@/db/schema";
 import {
   formatExpiryMonth,
   formatIndianDate,
-  formatIndianDateTime,
   formatINR,
   getDaysUntilDate,
   getLicenseValidityState,
@@ -50,18 +46,15 @@ import {
   resolveClientBaseUrl,
 } from "@/lib/portal-url";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
-import {
-  ScheduleDistributionStrip,
-  WeeklyVerificationMeter,
-} from "./PublicStorefrontGraphics";
+import { ScheduleDistributionStrip } from "./PublicStorefrontGraphics";
 import { PublicShell } from "./PublicShell";
 import {
-  AuditTimelineList,
   LicenseCard,
   MedicineDetailModal,
   PharmacistCard,
 } from "./PublicCards";
 import { HorizontalScrollRow } from "./HorizontalScrollRow";
+import { ScrollChainBox } from "./ScrollChainBox";
 import { StoreLocationMapSection } from "./StoreLocationMapSection";
 import { useToast } from "./ui/ToastProvider";
 
@@ -70,7 +63,6 @@ interface PublicStorefrontProps {
   licenses: DrugLicense[];
   pharmacists: Pharmacist[];
   medicines: Medicine[];
-  auditLogs: StockAuditLog[];
   initialBaseUrl?: string;
 }
 
@@ -78,21 +70,25 @@ const CLINICAL_GUARANTEES = [
   {
     title: "100% Genuine Sourcing",
     desc: "Procured exclusively from authorized pharmaceutical distributors with verifiable batch and GST invoices.",
+    image: "/images/guarantees/genuine-sourcing.jpg",
     icon: BadgeCheck,
   },
   {
     title: "2°C–8°C Cold-Chain",
     desc: "Temperature-sensitive insulins and vaccines stored in calibrated medical refrigerators.",
+    image: "/images/guarantees/cold-chain.jpg",
     icon: ThermometerSnowflake,
   },
   {
     title: "Pharmacist-Supervised",
     desc: "All Schedule H, H1 & X prescriptions verified and dispensed under an active UPPC pharmacist.",
+    image: "/images/guarantees/pharmacist-care.jpg",
     icon: UserCheck,
   },
   {
     title: "Transparent Registry",
     desc: "Weekly stock updates, license scans, and registration numbers openly verifiable without login.",
+    image: "/images/guarantees/transparent-registry.jpg",
     icon: FileCheck2,
   },
 ];
@@ -100,7 +96,7 @@ const CLINICAL_GUARANTEES = [
 const PORTAL_FAQS = [
   {
     q: "How can I verify Form 20 & Form 21 drug licenses?",
-    a: "Every active Form 20 and Form 21 license, issuing authority, validity dates, and uploaded PDF/scan copy is available openly on the Drug Licenses page and via the Counter QR code.",
+    a: "Every active Form 20 and Form 21 license, issuing authority, validity dates, and uploaded PDF/scan copy is available openly on the Drug Licenses page.",
   },
   {
     q: "Are online orders or home delivery processed on this portal?",
@@ -108,7 +104,7 @@ const PORTAL_FAQS = [
   },
   {
     q: "How frequently is the medicine stock updated?",
-    a: "The stock register is verified and updated at least once every 7 days by the store administrator, with timestamped entries logged in the public Audit Log.",
+    a: "The stock register is verified and updated at least once every 7 days by the store administrator.",
   },
   {
     q: "Can I verify the pharmacist's UPPC registration independently?",
@@ -121,7 +117,6 @@ export function PublicStorefront({
   licenses,
   pharmacists,
   medicines,
-  auditLogs,
   initialBaseUrl,
 }: PublicStorefrontProps) {
   const router = useRouter();
@@ -133,6 +128,10 @@ export function PublicStorefront({
   const [previewDoc, setPreviewDoc] = useState<DrugLicense | null>(null);
   const [selectedMed, setSelectedMed] = useState<Medicine | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [listScrollState, setListScrollState] = useState({
+    atEnd: false,
+    hasOverflow: false,
+  });
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [baseUrl, setBaseUrl] = useState(() =>
     resolveClientBaseUrl(store.publicBaseUrl, initialBaseUrl)
@@ -179,18 +178,6 @@ export function PublicStorefront({
     }
   }
 
-  const stockStats = useMemo(() => {
-    let inStock = 0;
-    let lowStock = 0;
-    let outOfStock = 0;
-    for (const m of medicines) {
-      if (m.stockStatus === "in_stock") inStock++;
-      else if (m.stockStatus === "low_stock") lowStock++;
-      else outOfStock++;
-    }
-    return { total: medicines.length, inStock, lowStock, outOfStock };
-  }, [medicines]);
-
   const highlightedMedicines = useMemo(() => {
     const q = stockSearch.trim().toLowerCase();
     return medicines.filter((m) => {
@@ -206,19 +193,6 @@ export function PublicStorefront({
       );
     });
   }, [medicines, scheduleFilter, stockSearch]);
-
-  const activeLicenseCount = useMemo(
-    () =>
-      licenses.filter(
-        (l) => getLicenseValidityState(l.expiryDate, l.status) === "active"
-      ).length,
-    [licenses]
-  );
-
-  const onDutyPharmacistCount = useMemo(
-    () => pharmacists.filter((p) => p.isOnDuty).length,
-    [pharmacists]
-  );
 
   const previewMeta = useMemo(() => {
     if (!previewDoc) return null;
@@ -261,8 +235,17 @@ export function PublicStorefront({
       initialBaseUrl={baseUrl}
     >
       {store.emergencyNotice && store.emergencyNotice.trim() && (
-        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-900 sm:px-6">
-          {store.emergencyNotice.trim()}
+        <div className="border-b border-amber-200/80 bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-50 px-4 py-2.5 sm:px-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-2 text-center text-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-white px-2.5 py-0.5 font-bold uppercase tracking-wider text-[10px] text-amber-800 shadow-2xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-wa-beacon" />
+              <Megaphone className="h-3 w-3 text-amber-600" />
+              {lang === "hi" ? "महत्वपूर्ण सूचना" : "Important Notice"}
+            </span>
+            <span className="font-semibold text-amber-950">
+              {store.emergencyNotice.trim()}
+            </span>
+          </div>
         </div>
       )}
 
@@ -293,33 +276,39 @@ export function PublicStorefront({
       </div>
 
       {/* Centered Bold Editorial Hero Intro + Live Stock Search */}
-      <section className="relative overflow-hidden bg-white px-4 pb-10 pt-6 text-center sm:px-6 sm:pb-14 sm:pt-10">
+      <section className="relative overflow-hidden bg-white px-4 pb-12 pt-8 text-center sm:px-6 sm:pb-16 sm:pt-12">
+        <div
+          aria-hidden="true"
+          className="animate-float-soft pointer-events-none absolute left-1/2 top-6 h-60 w-60 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(16,78,223,0.08)_0%,transparent_70%)] sm:h-80 sm:w-80"
+        />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#104edf22_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
         />
         <div className="relative mx-auto max-w-4xl">
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#104edf]">
+          <p className="animate-enter text-xs font-extrabold uppercase tracking-[0.16em] text-[#104edf]">
             {store.storeType === "hospital"
               ? t.hospitalStoreBadge
               : t.retailStoreBadge}{" "}
             · {store.fsdaCircularRef}
           </p>
 
-          <h1 className="mt-3 text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-[#081d48] sm:text-6xl lg:text-[68px]">
+          <h1 className="animate-enter-1 mt-3 text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-[#081d48] sm:text-6xl lg:text-[68px]">
             <span>
-              {lang === "en" && store.heroTitle?.trim()
-                ? store.heroTitle.trim()
-                : t.heroLine1}
+              {store.heroTitle?.trim() ? store.heroTitle.trim() : t.heroLine1}
             </span>
-            <em className="block not-italic text-[#104edf]">
-              {lang === "en" && store.heroHighlight?.trim()
+            <em className="relative mx-auto block w-fit not-italic text-[#104edf]">
+              {store.heroHighlight?.trim()
                 ? store.heroHighlight.trim()
                 : t.heroLine2}
+              <span
+                aria-hidden="true"
+                className="mx-auto mt-1 block h-1 w-2/3 rounded-full bg-gradient-to-r from-[#104edf]/25 via-[#104edf] to-[#104edf]/25"
+              />
             </em>
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#506080] sm:text-base">
+          <p className="animate-enter-2 mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#506080] sm:text-base">
             <strong className="font-semibold text-[#081d48]">
               {lang === "hi" && store.storeNameHi
                 ? store.storeNameHi
@@ -338,7 +327,7 @@ export function PublicStorefront({
           {/* Direct Stock Search Bar -> /stock?q=... */}
           <form
             onSubmit={handleHeroSearchSubmit}
-            className="no-print mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-full border border-slate-200 bg-[#f8faff] p-1.5 shadow-xs focus-within:border-[#104edf] focus-within:bg-white"
+            className="no-print animate-enter-3 mx-auto mt-7 flex max-w-xl items-center gap-2 rounded-full border border-slate-200 bg-[#f8faff] p-1.5 shadow-xs transition focus-within:border-[#104edf] focus-within:bg-white focus-within:shadow-sm"
           >
             <Search className="ml-3 h-4 w-4 shrink-0 text-slate-400" />
             <input
@@ -354,17 +343,17 @@ export function PublicStorefront({
             />
             <button
               type="submit"
-              className="shrink-0 rounded-full bg-[#104edf] px-5 py-2 text-xs font-semibold text-white transition hover:brightness-95 sm:text-sm"
+              className="btn-press shrink-0 rounded-full bg-[#104edf] px-5 py-2 text-xs font-semibold text-white hover:brightness-95 sm:text-sm"
             >
               {lang === "hi" ? "स्टॉक देखें" : "Check Stock"}
             </button>
           </form>
 
           {/* Rounded Pill Hero CTAs */}
-          <div className="no-print mt-5 flex flex-wrap items-center justify-center gap-3">
+          <div className="no-print animate-enter-4 mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/stock"
-              className="inline-flex items-center gap-2 rounded-full bg-[#104edf] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-95"
+              className="btn-press inline-flex items-center gap-2 rounded-full bg-[#104edf] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:shadow-md hover:brightness-95"
             >
               <Package className="h-4 w-4" />
               {t.medicineStockBtn} ({medicines.length})
@@ -372,7 +361,7 @@ export function PublicStorefront({
 
             <Link
               href="/licenses"
-              className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#104edf] bg-white px-6 py-3 text-sm font-semibold text-[#104edf] transition hover:-translate-y-0.5 hover:bg-blue-50/50"
+              className="btn-press inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#104edf] bg-white px-6 py-3 text-sm font-semibold text-[#104edf] hover:bg-blue-50/60 hover:shadow-xs"
             >
               <ShieldCheck className="h-4 w-4" />
               {t.drugLicenceBtn}
@@ -382,7 +371,7 @@ export function PublicStorefront({
               href={mapsUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#081d48] transition hover:-translate-y-0.5 hover:border-[#104edf] hover:text-[#104edf]"
+              className="btn-press inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf]"
             >
               <MapPin className="h-4 w-4" />
               {t.directions}
@@ -406,275 +395,128 @@ export function PublicStorefront({
         </div>
       </section>
 
-      <main className="w-full flex-1 bg-[#f7f8fb] py-8 sm:py-10">
-        <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
-          {/* 1. Store Overview & Live Compliance Dock */}
+      <main className="w-full flex-1 bg-[#f7f8fb] py-8 sm:py-12">
+        <div className="mx-auto max-w-6xl space-y-9 px-4 sm:space-y-11 sm:px-6 lg:space-y-12">
+          {/* 1. Store Key Information Highlight Card */}
           <section
             id="overview"
-            className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]"
+            className="animate-enter-1 overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] border-t-[#104edf] bg-white shadow-[0_2px_10px_rgba(8,29,72,0.04)]"
           >
-            <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-              <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold ${
-                    weekly.state === "compliant"
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                      : weekly.state === "due_soon"
-                        ? "border-amber-200 bg-amber-50 text-amber-800"
-                        : "border-rose-200 bg-rose-50 text-rose-800"
-                  }`}
-                >
-                  {weekly.state === "compliant" ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : weekly.state === "due_soon" ? (
-                    <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 text-rose-600" />
-                  )}
-                  {weekly.state === "compliant"
-                    ? t.compliantLabel
-                    : weekly.state === "due_soon"
-                      ? t.dueSoonLabel
-                      : t.overdueLabel}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 bg-[#f8faff] px-5 py-3.5 sm:px-6">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#104edf] text-white">
+                  <ShieldCheck className="h-3.5 w-3.5" />
                 </span>
-
-                <span className="text-[#506080]">
-                  {t.lastStockSync}:{" "}
-                  <strong className="font-semibold text-[#081d48]">
-                    {formatIndianDateTime(store.lastStockSyncedAt)}
-                  </strong>
-                </span>
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#081d48] sm:text-[13px]">
+                  {lang === "hi"
+                    ? "महत्वपूर्ण स्टोर एवं लाइसेंस जानकारी"
+                    : "Important Store & Licensing Information"}
+                </h2>
               </div>
 
-              <div className="no-print flex items-center gap-3 text-xs">
-                <span className="tabular-nums text-[#506080]">
-                  {t.nextSyncDue}:{" "}
-                  <strong className="text-[#081d48]">
-                    {weekly.daysRemaining} {t.days}
-                  </strong>
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
+                  <span className="relative flex h-2 w-2 items-center justify-center">
+                    <span className="animate-wa-beacon absolute h-full w-full rounded-full bg-emerald-500" />
+                    <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  </span>
+                  {lang === "hi" ? "काउंटर खुला है" : "Counter Active"}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="hidden items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf] sm:inline-flex"
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                  {t.printSummary}
-                </button>
+                <span className="hidden rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono font-semibold text-[#506080] sm:inline">
+                  {store.fsdaCircularRef}
+                </span>
               </div>
             </div>
-
-            {/* 4-Metric Trust Dock Linking to Dedicated Pages */}
-            <div className="grid grid-cols-2 gap-3 border-b border-slate-100 p-4 sm:p-6 lg:grid-cols-4">
-              <Link
-                href="/licenses"
-                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
-                  {t.heroStatLicenses}
-                </p>
-                <p className="tabular-nums mt-1.5 font-mono text-2xl font-bold text-[#081d48] group-hover:text-[#104edf]">
-                  {activeLicenseCount}/{licenses.length}
-                </p>
-                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#104edf]">
-                  View Licenses <ChevronRight className="h-3 w-3" />
-                </p>
-              </Link>
-
-              <Link
-                href="/pharmacists"
-                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
-                  {t.heroStatPharmacists}
-                </p>
-                <p className="tabular-nums mt-1.5 font-mono text-2xl font-bold text-[#081d48] group-hover:text-[#104edf]">
-                  {onDutyPharmacistCount}/{pharmacists.length}
-                </p>
-                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#104edf]">
-                  View Staff Roster <ChevronRight className="h-3 w-3" />
-                </p>
-              </Link>
-
-              <Link
-                href="/stock"
-                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
-                  {t.heroStatMedicines}
-                </p>
-                <p className="tabular-nums mt-1.5 font-mono text-2xl font-bold text-[#081d48] group-hover:text-[#104edf]">
-                  {stockStats.inStock}/{stockStats.total}
-                </p>
-                <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#104edf]">
-                  Browse Inventory <ChevronRight className="h-3 w-3" />
-                </p>
-              </Link>
-
-              <Link
-                href="/audit"
-                className="group rounded-xl border border-slate-200/80 bg-[#f8faff] p-3.5 transition hover:border-[#104edf]/40 hover:bg-white"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
-                  {t.heroStatDistrict}
-                </p>
-                <p className="mt-1.5 truncate text-lg font-bold text-[#081d48] group-hover:text-[#104edf]">
-                  {store.district}
-                </p>
-                <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#104edf]">
-                  Compliance Report <ChevronRight className="h-3 w-3" />
-                </p>
-              </Link>
-            </div>
-
-            <WeeklyVerificationMeter weekly={weekly} />
 
             <dl className="grid divide-y divide-slate-100 text-xs sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-              <div className="p-4 sm:px-6 sm:py-5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  {t.proprietor}
-                </dt>
-                <dd className="mt-1.5 text-sm font-bold text-[#081d48]">
-                  {store.proprietorName}
-                </dd>
-                <dd className="mt-1 text-[#506080]">
-                  {store.constitution}
-                  {store.gstin ? ` · GSTIN ${store.gstin}` : ""}
-                </dd>
-              </div>
-
-              <div className="p-4 sm:px-6 sm:py-5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  {t.openingHours}
-                </dt>
-                <dd className="mt-1.5 text-sm font-bold text-[#081d48]">
-                  {store.openingHours}
-                </dd>
-                <dd className="mt-1 flex items-center gap-1 text-[#506080]">
-                  <Clock className="h-3.5 w-3.5 shrink-0 text-[#104edf]" />
-                  <span>
-                    {store.city}, {store.pincode}
-                  </span>
-                </dd>
-              </div>
-
-              <div className="p-4 sm:px-6 sm:py-5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  {t.contact}
-                </dt>
-                <dd className="mt-1.5 text-sm font-bold text-[#081d48]">
-                  <a
-                    href={`tel:${store.phone.replace(/\s+/g, "")}`}
-                    className="transition hover:text-[#104edf]"
-                  >
-                    {store.phone}
-                  </a>
-                </dd>
-                {store.email && (
-                  <dd className="mt-1 flex items-center gap-1 break-all text-[#506080]">
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#104edf]" />
-                    <span>{store.email}</span>
+              <div className="flex items-start gap-3 p-4 transition-colors hover:bg-[#fafcff] sm:px-6 sm:py-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                  <BadgeCheck className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {t.proprietor}
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold text-[#081d48]">
+                    {store.proprietorName}
                   </dd>
-                )}
+                  <dd className="mt-0.5 text-[11px] font-medium text-[#506080]">
+                    {store.constitution}
+                    {store.gstin ? ` · GSTIN ${store.gstin}` : ""}
+                  </dd>
+                </div>
               </div>
 
-              <div className="p-4 sm:px-6 sm:py-5">
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  {t.fsdaDivision}
-                </dt>
-                <dd className="mt-1.5 font-semibold leading-relaxed text-[#081d48]">
-                  {store.fsdaDivision}
-                </dd>
+              <div className="flex items-start gap-3 p-4 transition-colors hover:bg-[#fafcff] sm:px-6 sm:py-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                  <Clock className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {t.openingHours}
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold text-[#081d48]">
+                    {store.openingHours}
+                  </dd>
+                  <dd className="mt-0.5 text-[11px] font-medium text-[#506080]">
+                    {store.city}, {store.district} – {store.pincode}
+                  </dd>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-4 transition-colors hover:bg-[#fafcff] sm:px-6 sm:py-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <MessageCircle className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {t.contact}
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold text-[#081d48]">
+                    <a
+                      href={`tel:${store.phone.replace(/\s+/g, "")}`}
+                      className="transition hover:text-[#104edf]"
+                    >
+                      {store.phone}
+                    </a>
+                  </dd>
+                  {store.email && (
+                    <dd className="mt-0.5 flex items-center gap-1 break-all text-[11px] text-[#506080]">
+                      <Mail className="h-3 w-3 shrink-0 text-[#104edf]" />
+                      <span>{store.email}</span>
+                    </dd>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 p-4 transition-colors hover:bg-[#fafcff] sm:px-6 sm:py-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                  <MapPin className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {t.fsdaDivision}
+                  </dt>
+                  <dd className="mt-1 text-xs font-semibold leading-relaxed text-[#081d48]">
+                    {store.fsdaDivision}
+                  </dd>
+                </div>
               </div>
             </dl>
           </section>
 
-          {/* 2. Clinical & Regulatory Guarantees (Horizontal Scroll Cards) */}
-          <section className="space-y-3">
-            <HorizontalScrollRow
-              ariaLabel="Clinical and regulatory guarantees"
-              fadeFrom="surface"
-              className="-mx-4 px-4 sm:mx-0 sm:px-0"
-            >
-              {CLINICAL_GUARANTEES.map((g) => {
-                const Icon = g.icon;
-                return (
-                  <div
-                    key={g.title}
-                    className="w-[min(76vw,275px)] shrink-0 snap-start rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/40 hover:shadow-md sm:w-[270px] lg:w-auto lg:flex-1"
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h2 className="mt-3 text-sm font-bold text-[#081d48]">
-                      {g.title}
-                    </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-[#506080]">
-                      {g.desc}
-                    </p>
-                  </div>
-                );
-              })}
-            </HorizontalScrollRow>
-          </section>
-
-          {/* 3. Registered Pharmacists Highlights -> /pharmacists (Horizontal Scroll) */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
-            <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
-                  <UserCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold text-[#081d48]">
-                    {t.pharmacistSectionTitle}
-                  </h2>
-                  <p className="text-xs text-[#506080]">
-                    {t.pharmacistSectionSub}
-                  </p>
-                </div>
-              </div>
-
-              <Link
-                href="/pharmacists"
-                className="no-print inline-flex w-fit items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-[#104edf] transition hover:border-[#104edf]"
-              >
-                Dedicated Pharmacists Page
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            <div className="p-4 sm:p-6">
-              <HorizontalScrollRow
-                ariaLabel="Registered pharmacists"
-                className="-mx-4 px-4 sm:mx-0 sm:px-0"
-              >
-                {pharmacists.map((ph) => (
-                  <div
-                    key={ph.id}
-                    className="w-[min(84vw,340px)] shrink-0 snap-start sm:w-[360px] lg:w-[calc(50%-8px)]"
-                  >
-                    <PharmacistCard
-                      ph={ph}
-                      lang={lang}
-                      copiedKey={copiedKey}
-                      onCopy={copyText}
-                    />
-                  </div>
-                ))}
-              </HorizontalScrollRow>
-            </div>
-          </section>
-
-          {/* 5. Statutory Drug Licenses Highlights -> /licenses (Horizontal Scroll) */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
-            <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+          {/* 2. Statutory Drug Licenses Showcase -> Distinct Royal-Blue Tinted Surface */}
+          <section className="animate-enter-2 rounded-3xl border border-blue-200/80 bg-gradient-to-br from-[#eaf1ff] via-[#f5f8ff] to-[#eef4ff] p-5 shadow-[0_2px_14px_rgba(16,78,223,0.06)] sm:p-7">
+            <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#104edf] text-white shadow-sm">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#081d48]">
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#104edf]">
+                    Statutory Compliance · Forms 20 &amp; 21
+                  </span>
+                  <h2 className="mt-0.5 text-lg font-extrabold text-[#081d48]">
                     {t.licensesSectionTitle}
                   </h2>
                   <p className="text-xs text-[#506080]">
@@ -685,34 +527,122 @@ export function PublicStorefront({
 
               <Link
                 href="/licenses"
-                className="no-print inline-flex w-fit items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-[#104edf] transition hover:border-[#104edf]"
+                className="no-print btn-press inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#104edf] shadow-xs ring-1 ring-blue-200/90 transition hover:bg-[#104edf] hover:text-white"
               >
                 Full Licenses &amp; Verification
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="p-4 sm:p-6">
-              <HorizontalScrollRow
-                ariaLabel="Statutory drug licenses"
-                className="-mx-4 px-4 sm:mx-0 sm:px-0"
-              >
-                {licenses.map((lic) => (
+            <HorizontalScrollRow
+              ariaLabel="Statutory drug licenses"
+              className="-mx-4 px-4 sm:mx-0 sm:px-0"
+            >
+              {licenses.map((lic) => (
+                <div
+                  key={lic.id}
+                  className="w-[min(84vw,350px)] shrink-0 snap-start sm:w-[380px] lg:w-[calc(50%-8px)]"
+                >
+                  <LicenseCard
+                    lic={lic}
+                    lang={lang}
+                    copiedKey={copiedKey}
+                    onCopy={copyText}
+                    onPreview={setPreviewDoc}
+                  />
+                </div>
+              ))}
+            </HorizontalScrollRow>
+          </section>
+
+          {/* 3. Clinical & Regulatory Guarantees (Horizontal Scroll Cards) */}
+          <section className="animate-enter-3 space-y-4">
+            <HorizontalScrollRow
+              ariaLabel="Clinical and regulatory guarantees"
+              fadeFrom="surface"
+              className="-mx-4 px-4 sm:mx-0 sm:px-0"
+            >
+              {CLINICAL_GUARANTEES.map((g) => {
+                const Icon = g.icon;
+                return (
                   <div
-                    key={lic.id}
-                    className="w-[min(84vw,350px)] shrink-0 snap-start sm:w-[380px] lg:w-[calc(50%-8px)]"
+                    key={g.title}
+                    className="group w-[min(78vw,285px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/40 hover:shadow-md sm:w-[270px] lg:w-auto lg:flex-1"
                   >
-                    <LicenseCard
-                      lic={lic}
-                      lang={lang}
-                      copiedKey={copiedKey}
-                      onCopy={copyText}
-                      onPreview={setPreviewDoc}
-                    />
+                    <div className="relative h-36 w-full overflow-hidden bg-[#eef4ff]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={g.image}
+                        alt={g.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute bottom-2.5 left-3 flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/95 text-[#104edf] shadow-sm">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                    </div>
+                    <div className="p-4 sm:p-5">
+                      <h2 className="text-sm font-bold text-[#081d48]">
+                        {g.title}
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-[#506080]">
+                        {g.desc}
+                      </p>
+                    </div>
                   </div>
-                ))}
-              </HorizontalScrollRow>
+                );
+              })}
+            </HorizontalScrollRow>
+          </section>
+
+          {/* 4. Registered Pharmacists Showcase -> Distinct Clinical-Emerald Tinted Surface */}
+          <section className="animate-enter-4 rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-[#ecfdf5] via-[#f7fefb] to-[#f0fdf7] p-5 shadow-[0_2px_14px_rgba(5,150,105,0.05)] sm:p-7">
+            <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+                  <UserCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                    Section 42 Supervision · UPPC Roster
+                  </span>
+                  <h2 className="mt-0.5 text-lg font-extrabold text-[#081d48]">
+                    {t.pharmacistSectionTitle}
+                  </h2>
+                  <p className="text-xs text-[#506080]">
+                    {t.pharmacistSectionSub}
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/pharmacists"
+                className="no-print btn-press inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-emerald-700 shadow-xs ring-1 ring-emerald-200/90 transition hover:bg-emerald-600 hover:text-white"
+              >
+                Dedicated Pharmacists Page
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
+
+            <HorizontalScrollRow
+              ariaLabel="Registered pharmacists"
+              className="-mx-4 px-4 sm:mx-0 sm:px-0"
+            >
+              {pharmacists.map((ph) => (
+                <div
+                  key={ph.id}
+                  className="w-[min(84vw,340px)] shrink-0 snap-start sm:w-[360px] lg:w-[calc(50%-8px)]"
+                >
+                  <PharmacistCard
+                    ph={ph}
+                    lang={lang}
+                    copiedKey={copiedKey}
+                    onCopy={copyText}
+                  />
+                </div>
+              ))}
+            </HorizontalScrollRow>
           </section>
 
           {/* 6. Live Medicine Stock Highlights -> /stock (Clean List View + WhatsApp Inquiry) */}
@@ -816,9 +746,14 @@ export function PublicStorefront({
 
             {/* Desktop Premium Scrollable List Table */}
             <div className="hidden md:block">
-              <div className="premium-scrollbar relative max-h-[420px] overflow-x-auto overflow-y-auto overscroll-contain">
+              <ScrollChainBox
+                className="relative max-h-[400px] overflow-x-auto overflow-y-auto"
+                onReachEndChange={(atEnd, hasOverflow) =>
+                  setListScrollState({ atEnd, hasOverflow })
+                }
+              >
                 <table className="w-full border-collapse text-left text-sm">
-                  <thead className="sticky top-0 z-10 bg-[#f8faff]/95 backdrop-blur-sm shadow-[0_1px_0_0_rgba(226,232,240,0.9)]">
+                  <thead className="sticky top-0 z-10 bg-[#f8faff] shadow-[0_1px_0_0_rgba(226,232,240,0.9)]">
                     <tr className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
                       <th className="px-6 py-3.5">{t.brandName}</th>
                       <th className="px-4 py-3.5">{t.genericSalt}</th>
@@ -936,11 +871,17 @@ export function PublicStorefront({
                     )}
                   </tbody>
                 </table>
-              </div>
+              </ScrollChainBox>
             </div>
 
             {/* Mobile Premium Scrollable List View */}
-            <div className="premium-scrollbar max-h-[440px] divide-y divide-slate-100 overflow-y-auto overscroll-contain md:hidden">
+            <ScrollChainBox
+              wrapperClassName="md:hidden"
+              className="max-h-[410px] divide-y divide-slate-100 overflow-y-auto"
+              onReachEndChange={(atEnd, hasOverflow) =>
+                setListScrollState({ atEnd, hasOverflow })
+              }
+            >
               {highlightedMedicines.length === 0 ? (
                 <div className="p-8 text-center">
                   <p className="text-xs font-medium text-[#506080]">
@@ -1028,12 +969,14 @@ export function PublicStorefront({
                   );
                 })
               )}
-            </div>
+            </ScrollChainBox>
 
             {/* Subtle Scrollable Footer Strip */}
             <div className="no-print flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-[#f8faff]/90 px-4 py-2.5 text-[11px] text-[#506080] sm:px-6">
               <span>
-                Scroll list to inspect stock · Tap any row for batch details &amp; WhatsApp enquiry
+                {listScrollState.hasOverflow && listScrollState.atEnd
+                  ? "Reached end of medicine list · Keep scrolling for page ↓"
+                  : "Scroll list to inspect stock · Tap any row for batch details & WhatsApp enquiry"}
               </span>
               <Link
                 href="/stock"
@@ -1111,75 +1054,48 @@ export function PublicStorefront({
             </HorizontalScrollRow>
           </section>
 
-          {/* 8. Recent Audit Log Preview -> /audit + FAQ */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)] lg:col-span-7">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
-                    <ClipboardList className="h-4 w-4" />
+          {/* 8. Compliance & Store FAQ */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+            <div className="flex items-center gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:px-6">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                <HelpCircle className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-[#081d48]">
+                  Compliance &amp; Store FAQ
+                </h2>
+                <p className="text-[11px] text-[#506080]">
+                  Common customer &amp; inspection questions
+                </p>
+              </div>
+            </div>
+            <div className="divide-y divide-slate-100 px-5 sm:px-6">
+              {PORTAL_FAQS.map((item, idx) => {
+                const isOpen = openFaqIdx === idx;
+                return (
+                  <div key={item.q} className="py-3.5">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                      className="flex w-full items-center justify-between gap-2 text-left text-xs font-bold text-[#081d48] sm:text-sm"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-[#104edf] transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <p className="mt-2 text-xs leading-relaxed text-[#506080]">
+                        {item.a}
+                      </p>
+                    )}
                   </div>
-                  <div>
-                    <h2 className="text-sm font-bold text-[#081d48]">
-                      {t.auditSectionTitle}
-                    </h2>
-                    <p className="text-[11px] text-[#506080]">
-                      Latest compliance actions
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href="/audit"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#104edf] hover:underline"
-                >
-                  Full Log <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <AuditTimelineList logs={auditLogs.slice(0, 4)} />
-            </section>
-
-            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)] lg:col-span-5">
-              <div className="flex items-center gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
-                  <HelpCircle className="h-4 w-4" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-[#081d48]">
-                    Compliance &amp; Store FAQ
-                  </h2>
-                  <p className="text-[11px] text-[#506080]">
-                    Common customer &amp; inspection questions
-                  </p>
-                </div>
-              </div>
-              <div className="divide-y divide-slate-100 px-5">
-                {PORTAL_FAQS.map((item, idx) => {
-                  const isOpen = openFaqIdx === idx;
-                  return (
-                    <div key={item.q} className="py-3.5">
-                      <button
-                        type="button"
-                        onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                        className="flex w-full items-center justify-between gap-2 text-left text-xs font-bold text-[#081d48]"
-                      >
-                        <span>{item.q}</span>
-                        <ChevronDown
-                          className={`h-4 w-4 shrink-0 text-[#104edf] transition-transform ${
-                            isOpen ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                      {isOpen && (
-                        <p className="mt-2 text-xs leading-relaxed text-[#506080]">
-                          {item.a}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          </div>
+                );
+              })}
+            </div>
+          </section>
 
           {/* 9. Bottom Store Location & Interactive Map (Right Before Footer) */}
           <StoreLocationMapSection store={store} mapsUrl={mapsUrl} />

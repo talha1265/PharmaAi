@@ -18,6 +18,7 @@ import {
   Loader2,
   ArrowRight,
   Upload,
+  ClipboardList,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -44,12 +45,15 @@ import {
   ScheduleLicenseBarChart,
   StockDonutChart,
 } from "./AdminCharts";
+import { AuditTimelineList } from "@/components/PublicCards";
+import { StoreBrandLogo } from "@/components/StoreBrandLogo";
 
 export type AdminTabId =
   | "overview"
   | "medicines"
   | "licenses"
   | "pharmacists"
+  | "audit"
   | "qr"
   | "settings";
 
@@ -192,6 +196,11 @@ export function AdminDashboard({
       icon: <UserCheck className="h-4 w-4" />,
     },
     {
+      id: "audit",
+      label: `Audit Log (${auditLogs.length})`,
+      icon: <ClipboardList className="h-4 w-4" />,
+    },
+    {
       id: "qr",
       label: "Counter QR",
       icon: <QrCode className="h-4 w-4" />,
@@ -209,20 +218,11 @@ export function AdminDashboard({
       <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md shadow-[0_1px_12px_rgba(8,29,72,0.04)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <svg
-              viewBox="0 0 44 44"
-              className="h-8 w-8 shrink-0 text-[#104edf]"
-              aria-hidden="true"
-            >
-              <path
-                fill="currentColor"
-                d="M14 4Q14 1 17 1H27Q30 1 30 4V14H40Q43 14 43 17V27Q43 30 40 30H30V40Q30 43 27 43H17Q14 43 14 40V30H4Q1 30 1 27V17Q1 14 4 14H14Z"
-              />
-              <path
-                fill="white"
-                d="M22 30L14 22C9 16 17 11 22 17C27 11 35 16 30 22Z"
-              />
-            </svg>
+            <StoreBrandLogo
+              logoUrl={store.logoUrl}
+              storeName={store.storeName}
+              sizeClass="h-8 w-8"
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="truncate text-sm font-extrabold text-[#081d48]">
@@ -524,6 +524,95 @@ export function AdminDashboard({
             pharmacists={pharmacists}
             onRefresh={refreshAll}
           />
+        )}
+        {tab === "audit" && (
+          <div className="space-y-6">
+            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:px-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
+                    <ClipboardList className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-extrabold text-[#081d48]">
+                      Weekly Verification &amp; Audit Log
+                    </h2>
+                    <p className="text-xs text-[#506080]">
+                      Last verified {formatIndianDateTime(store.lastStockSyncedAt)} ·{" "}
+                      {weekly.daysRemaining} day(s) remaining in 7-day cycle
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleVerifyWeekly}
+                  disabled={verifying}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {verifying ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  Verify Stock Now
+                </button>
+              </div>
+              {auditLogs.length === 0 ? (
+                <p className="p-8 text-center text-sm text-[#506080]">
+                  No audit events recorded yet.
+                </p>
+              ) : (
+                <AuditTimelineList logs={auditLogs} />
+              )}
+            </section>
+
+            <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
+              <div className="flex items-center justify-between border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:px-6">
+                <div>
+                  <h3 className="text-sm font-bold text-[#081d48]">
+                    5-Point UP FSDA Inspection Readiness Checklist
+                  </h3>
+                  <p className="text-xs text-[#506080]">
+                    Circular {store.fsdaCircularRef} mandatory statutory disclosures
+                  </p>
+                </div>
+                <span className="tabular-nums rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-xs font-bold text-emerald-700">
+                  {checklist.score}% Ready
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100 px-5 sm:px-6">
+                {checklist.items.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex items-start justify-between gap-4 py-3.5 text-xs"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      {item.passed ? (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      ) : (
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                      )}
+                      <div>
+                        <p className="font-semibold text-[#081d48]">
+                          {item.label}
+                        </p>
+                        <p className="text-[#506080]">{item.detail}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
+                        item.passed
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {item.passed ? "Verified" : "Pending"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
         )}
         {tab === "qr" && (
           <QrStandeeStudio

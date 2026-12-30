@@ -3,6 +3,7 @@ import { count, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { medicines, stockAuditLogs, stores } from "@/db/schema";
 import { getPrimaryStore, jsonError, requireAdminApi } from "@/lib/api-helpers";
+import { revalidatePortalCache } from "@/lib/store-data";
 
 export async function POST() {
   const auth = await requireAdminApi();
@@ -37,6 +38,7 @@ export async function POST() {
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({
     ok: true,
     lastStockSyncedAt: now.toISOString(),

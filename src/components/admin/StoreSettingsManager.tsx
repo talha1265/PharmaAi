@@ -17,6 +17,7 @@ import {
 import type { Store } from "@/db/schema";
 import type { AdminSessionPayload } from "@/lib/auth";
 import { useToast } from "@/components/ui/ToastProvider";
+import { StoreBrandLogo } from "@/components/StoreBrandLogo";
 
 interface StoreSettingsManagerProps {
   store: Store;
@@ -64,6 +65,7 @@ function buildFormFromStore(store: Store) {
     fsdaDivision: store.fsdaDivision,
     gstin: store.gstin ?? "",
     publicBaseUrl: store.publicBaseUrl ?? "",
+    logoUrl: store.logoUrl ?? "",
     heroImageUrl: store.heroImageUrl ?? "",
     heroTitle: store.heroTitle ?? "",
     heroHighlight: store.heroHighlight ?? "",
@@ -82,6 +84,8 @@ export function StoreSettingsManager({
   const toast = useToast();
   const [form, setForm] = useState(() => buildFormFromStore(store));
   const [saving, setSaving] = useState(false);
+  const [heroSectionSaving, setHeroSectionSaving] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
   const [heroUploading, setHeroUploading] = useState(false);
   const [heroDragging, setHeroDragging] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -98,10 +102,6 @@ export function StoreSettingsManager({
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwErr, setPwErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    setForm(buildFormFromStore(store));
-  }, [store]);
 
   useEffect(() => {
     setForm(buildFormFromStore(store));
@@ -138,6 +138,108 @@ export function StoreSettingsManager({
       setErr("Network error while saving settings.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function persistLogoUrl(nextUrl: string, successText: string) {
+    const res = await fetch("/api/admin/store", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ logoUrl: nextUrl }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to update store logo.");
+    }
+    setForm((prev) => ({ ...prev, logoUrl: nextUrl }));
+    toast.success(successText);
+    onRefresh();
+  }
+
+  async function uploadLogoFile(file: File) {
+    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowed.has(file.type)) {
+      toast.error("Please select a JPEG, PNG, or WebP logo image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Logo image must be 5 MB or smaller.");
+      return;
+    }
+
+    setLogoUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const uploadRes = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok) {
+        throw new Error(uploadData.error || "Failed to upload store logo.");
+      }
+      await persistLogoUrl(uploadData.url, "Store logo uploaded and published!");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to upload store logo."
+      );
+    } finally {
+      setLogoUploading(false);
+    }
+  }
+
+  async function handleLogoInputChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    await uploadLogoFile(file);
+    input.value = "";
+  }
+
+  async function handleResetLogo() {
+    setLogoUploading(true);
+    try {
+      await persistLogoUrl("", "Store logo reset to default medical icon.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to reset store logo."
+      );
+    } finally {
+      setLogoUploading(false);
+    }
+  }
+
+  async function handleSaveHeroSection() {
+    setHeroSectionSaving(true);
+    setMsg(null);
+    setErr(null);
+    try {
+      const res = await fetch("/api/admin/store", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          logoUrl: form.logoUrl,
+          heroImageUrl: form.heroImageUrl,
+          heroTitle: form.heroTitle,
+          heroHighlight: form.heroHighlight,
+          aboutText: form.aboutText,
+          emergencyNotice: form.emergencyNotice,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(data.error || "Failed to save hero & logo settings.");
+        toast.error(data.error || "Failed to save hero & logo settings.");
+      } else {
+        setMsg("Logo, hero banner, and headline updated on public site!");
+        toast.success("Hero headline & logo saved!");
+        onRefresh();
+      }
+    } catch {
+      setErr("Network error while saving hero & logo settings.");
+    } finally {
+      setHeroSectionSaving(false);
     }
   }
 
@@ -326,20 +428,34 @@ export function StoreSettingsManager({
           </div>
         )}
 
-        {/* Section 1: Hero Banner & Headline Studio */}
+        {/* Section 1: Brand Logo, Hero Banner & Headline Studio */}
         <section className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-bold text-[#081d48]">
                 <ImageIcon className="h-4 w-4 text-[#104edf]" />
-                1. Hero Banner Image &amp; Headline Studio
+                1. Brand Logo, Hero Banner &amp; Headline Studio
               </h3>
               <p className="text-xs text-[#506080]">
-                Drag &amp; drop a storefront photo (JPEG, PNG, WebP, max 5 MB)
-                or customize the hero headline and notice banner.
+                Upload your pharmacy logo, customize the hero photo, and edit
+                the headline or announcement banner.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={heroSectionSaving}
+                onClick={handleSaveHeroSection}
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {heroSectionSaving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="h-3.5 w-3.5" />
+                )}
+                Save Hero &amp; Logo
+              </button>
+
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95">
                 {heroUploading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -368,6 +484,71 @@ export function StoreSettingsManager({
                 </button>
               )}
             </div>
+          </div>
+
+          {/* Brand Logo Upload & Header Preview */}
+          <div className="mt-4 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-[#f8faff] p-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-3">
+              <StoreBrandLogo
+                logoUrl={form.logoUrl}
+                storeName={form.storeName}
+                sizeClass="h-12 w-12"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#081d48]">
+                  Store Header &amp; Footer Logo
+                </p>
+                <p className="truncate text-[11px] text-[#506080]">
+                  {form.logoUrl.trim()
+                    ? `Custom logo active beside "${form.storeName}"`
+                    : "Using default medical cross mark (upload PNG, JPG, or WebP)"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#104edf] transition hover:bg-[#104edf] hover:text-white">
+                {logoUploading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Upload className="h-3.5 w-3.5" />
+                )}
+                {logoUploading ? "Uploading..." : "Upload Logo"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={logoUploading}
+                  onChange={handleLogoInputChange}
+                  className="hidden"
+                />
+              </label>
+
+              {form.logoUrl.trim() && (
+                <button
+                  type="button"
+                  disabled={logoUploading}
+                  onClick={handleResetLogo}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#081d48] hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Use Default Icon
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <label className="mb-1 block text-xs font-semibold text-[#081d48]">
+              Logo Image URL (auto-filled on upload, or paste SVG/PNG/WebP URL)
+            </label>
+            <input
+              value={form.logoUrl}
+              onChange={(e) =>
+                setForm({ ...form, logoUrl: e.target.value })
+              }
+              placeholder="Leave blank for default medical cross icon"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-[#081d48] focus:border-[#104edf] focus:outline-none"
+            />
           </div>
 
           <div

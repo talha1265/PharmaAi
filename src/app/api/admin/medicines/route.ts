@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { medicines, stockAuditLogs, stores } from "@/db/schema";
 import { getPrimaryStore, jsonError, requireAdminApi } from "@/lib/api-helpers";
 import { deriveStockStatus } from "@/lib/compliance";
+import { revalidatePortalCache } from "@/lib/store-data";
 
 function parsePrice(val: unknown): string {
   const n = Number(val ?? 0);
@@ -97,5 +98,6 @@ export async function POST(req: NextRequest) {
     performedBy: auth.session.email,
   });
 
+  revalidatePortalCache();
   return NextResponse.json({ medicine: created }, { status: 201 });
 }
