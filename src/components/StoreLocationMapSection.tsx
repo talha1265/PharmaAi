@@ -35,13 +35,21 @@ function buildMapEmbedSrc(store: Store): string {
     return `https://www.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}&z=16&output=embed`;
   }
 
-  // Clean street + city + pincode query (more accurate than shop number strings)
+  // Strip shop/floor prefixes iteratively so Google Maps geocodes the street/landmark accurately
   const cleanStreet = store.addressLine1
-    .replace(/^(shop|store|stall|plot|ground floor|first floor)\s*(no\.?|number)?\s*[#:\-a-z0-9]*,?\s*/i, "")
-    .trim();
+    .split(",")
+    .map((part) => part.trim())
+    .filter(
+      (part) =>
+        part &&
+        !/^(shop|store|stall|plot|room|unit|booth|ground|first|second|third|basement)\b/i.test(
+          part
+        )
+    )
+    .join(", ");
   const streetPart = cleanStreet || store.addressLine1;
   const query = `${streetPart}, ${store.city}, ${store.district}, ${store.state} ${store.pincode}`;
-  return `https://www.google.com/maps?q=${encodeURIComponent(query)}&z=15&output=embed`;
+  return `https://www.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`;
 }
 
 export function StoreLocationMapSection({
@@ -230,9 +238,20 @@ export function StoreLocationMapSection({
             <iframe
               title={`${store.storeName} Location Map`}
               src={embedSrc}
-              loading="lazy"
+              width="100%"
+              height="100%"
               referrerPolicy="no-referrer-when-downgrade"
-              className="relative z-[1] h-full w-full border-0"
+              allowFullScreen
+              className="absolute inset-0 z-[1] block h-full w-full border-0"
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                height: "100%",
+                border: 0,
+                display: "block",
+              }}
             />
 
             {/* Floating Store Pin Pill */}
