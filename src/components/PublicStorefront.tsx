@@ -1167,6 +1167,7 @@ export function PublicStorefront({
         inquiryUrl={
           selectedMed ? buildMedicineInquiryUrl(store, selectedMed) : undefined
         }
+        storePhone={store.phone}
         onCopy={copyText}
         onClose={() => setSelectedMed(null)}
       />

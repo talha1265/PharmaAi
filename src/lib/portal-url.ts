@@ -56,6 +56,9 @@ export function buildPortalTargetUrl(baseUrl: string, path = "/"): string {
 export function buildWhatsAppNumber(rawPhoneOrWhatsapp?: string | null): string {
   const digits = String(rawPhoneOrWhatsapp ?? "").replace(/\D+/g, "");
   if (!digits) return "";
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `91${digits.slice(1)}`;
+  }
   if (digits.length === 10) return `91${digits}`;
   return digits;
 }

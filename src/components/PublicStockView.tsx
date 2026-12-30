@@ -417,6 +417,7 @@ export function PublicStockView({
                     med={med}
                     lang={lang}
                     showPtrPtc={showPtrPtc}
+                    inquiryUrl={buildMedicineInquiryUrl(store, med)}
                     onSelect={setSelectedMed}
                   />
                 ))
@@ -716,6 +717,7 @@ export function PublicStockView({
         inquiryUrl={
           selectedMed ? buildMedicineInquiryUrl(store, selectedMed) : undefined
         }
+        storePhone={store.phone}
         onCopy={copyText}
         onClose={() => setSelectedMed(null)}
       />

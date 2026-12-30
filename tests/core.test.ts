@@ -303,6 +303,7 @@ test("domain-aware QR URL helpers normalize and resolve dynamically", () => {
 
 test("WhatsApp medicine inquiry builder formats Indian numbers and medicine details", () => {
   assert.equal(buildWhatsAppNumber("98390 44210"), "919839044210");
+  assert.equal(buildWhatsAppNumber("09839044210"), "919839044210");
   assert.equal(buildWhatsAppNumber("+91 98390 44210"), "919839044210");
 
   const url = buildMedicineInquiryUrl(
