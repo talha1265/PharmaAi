@@ -45,7 +45,7 @@ import {
   StockDonutChart,
 } from "./AdminCharts";
 
-type TabId =
+export type AdminTabId =
   | "overview"
   | "medicines"
   | "licenses"
@@ -55,6 +55,7 @@ type TabId =
 
 interface AdminDashboardProps {
   admin: AdminSessionPayload;
+  initialTab?: AdminTabId;
   initialStore: Store;
   initialLicenses: DrugLicense[];
   initialPharmacists: Pharmacist[];
@@ -64,6 +65,7 @@ interface AdminDashboardProps {
 
 export function AdminDashboard({
   admin,
+  initialTab = "overview",
   initialStore,
   initialLicenses,
   initialPharmacists,
@@ -72,7 +74,7 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const router = useRouter();
   const toast = useToast();
-  const [tab, setTab] = useState<TabId>("overview");
+  const [tab, setTab] = useState<AdminTabId>(initialTab);
   const [adminState, setAdminState] = useState<AdminSessionPayload>(admin);
   const [store, setStore] = useState(initialStore);
   const [licenses, setLicenses] = useState(initialLicenses);
@@ -168,7 +170,7 @@ export function AdminDashboard({
     };
   }, [medicines, licenses, pharmacists]);
 
-  const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
+  const navItems: { id: AdminTabId; label: string; icon: React.ReactNode }[] = [
     {
       id: "overview",
       label: "Overview",
@@ -545,27 +547,27 @@ export function AdminDashboard({
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 px-1 py-2 backdrop-blur-sm md:hidden">
         {[
           {
-            id: "overview" as TabId,
+            id: "overview" as AdminTabId,
             label: "Home",
             icon: <LayoutDashboard className="h-6 w-6" />,
           },
           {
-            id: "medicines" as TabId,
+            id: "medicines" as AdminTabId,
             label: "Stock",
             icon: <Package className="h-6 w-6" />,
           },
           {
-            id: "licenses" as TabId,
+            id: "licenses" as AdminTabId,
             label: "Licenses",
             icon: <FileBadge2 className="h-6 w-6" />,
           },
           {
-            id: "pharmacists" as TabId,
+            id: "pharmacists" as AdminTabId,
             label: "Staff",
             icon: <UserCheck className="h-6 w-6" />,
           },
           {
-            id: "qr" as TabId,
+            id: "qr" as AdminTabId,
             label: "QR",
             icon: <QrCode className="h-6 w-6" />,
           },

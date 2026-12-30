@@ -9,7 +9,6 @@ import {
   Clock,
   Search,
   Download,
-  QrCode,
   Printer,
   ChevronRight,
   ChevronDown,
@@ -64,7 +63,6 @@ import {
 } from "./PublicCards";
 import { HorizontalScrollRow } from "./HorizontalScrollRow";
 import { StoreLocationMapSection } from "./StoreLocationMapSection";
-import { TherapeuticCategoryIcon } from "./TherapeuticCategoryIcon";
 import { useToast } from "./ui/ToastProvider";
 
 interface PublicStorefrontProps {
@@ -208,17 +206,6 @@ export function PublicStorefront({
       );
     });
   }, [medicines, scheduleFilter, stockSearch]);
-
-  const categoryBreakdown = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const m of medicines) {
-      const cat = m.category?.trim() || "General";
-      counts.set(cat, (counts.get(cat) ?? 0) + 1);
-    }
-    return Array.from(counts.entries())
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-  }, [medicines]);
 
   const activeLicenseCount = useMemo(
     () =>
@@ -389,14 +376,6 @@ export function PublicStorefront({
             >
               <ShieldCheck className="h-4 w-4" />
               {t.drugLicenceBtn}
-            </Link>
-
-            <Link
-              href="/qr"
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#081d48] transition hover:-translate-y-0.5 hover:border-[#104edf] hover:text-[#104edf]"
-            >
-              <QrCode className="h-4 w-4" />
-              {t.scanCounterQr}
             </Link>
 
             <a
@@ -639,53 +618,7 @@ export function PublicStorefront({
             </HorizontalScrollRow>
           </section>
 
-          {/* 3. Browse by Health Category (Horizontal Scroll Cards -> /stock?category=...) */}
-          {categoryBreakdown.length > 0 && (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-extrabold text-[#081d48]">
-                    Browse by Therapeutic Category
-                  </h2>
-                  <p className="text-xs text-[#506080]">
-                    Tap any category to filter live medicine inventory
-                  </p>
-                </div>
-                <Link
-                  href="/stock"
-                  className="text-xs font-semibold text-[#104edf] hover:underline"
-                >
-                  All Categories →
-                </Link>
-              </div>
-
-              <HorizontalScrollRow
-                ariaLabel="Health categories"
-                fadeFrom="surface"
-                className="-mx-4 px-4 sm:mx-0 sm:px-0"
-              >
-                {categoryBreakdown.map((cat) => (
-                  <Link
-                    key={cat.name}
-                    href={`/stock?category=${encodeURIComponent(cat.name)}`}
-                    className="group flex w-[min(64vw,230px)] shrink-0 snap-start items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md sm:w-[235px]"
-                  >
-                    <TherapeuticCategoryIcon category={cat.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-[#081d48] group-hover:text-[#104edf]">
-                        {cat.name}
-                      </p>
-                      <p className="tabular-nums mt-0.5 text-[11px] font-medium text-[#506080]">
-                        {cat.count} item{cat.count > 1 ? "s" : ""}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </HorizontalScrollRow>
-            </section>
-          )}
-
-          {/* 4. Registered Pharmacists Highlights -> /pharmacists (Horizontal Scroll) */}
+          {/* 3. Registered Pharmacists Highlights -> /pharmacists (Horizontal Scroll) */}
           <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
             <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
               <div className="flex items-start gap-3">
@@ -1149,8 +1082,8 @@ export function PublicStorefront({
                   step: "03",
                   title: "Collect at Store Counter",
                   desc: "Visit our premises with a valid prescription (where required for Schedule H/H1/X) for dispensing.",
-                  ctaLabel: "Counter QR & Directions",
-                  href: "/qr",
+                  ctaLabel: "Store Address & Map",
+                  href: "#location-map",
                 },
               ].map((s) => (
                 <Link

@@ -10,30 +10,19 @@ import {
   UserCheck,
   ShieldCheck,
   Package,
-  QrCode,
   ClipboardList,
-  X,
-  Copy,
-  Check,
-  ArrowRight,
   ArrowUp,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
 import { dict, type Lang } from "@/lib/i18n";
-import {
-  buildPortalTargetUrl,
-  resolveClientBaseUrl,
-} from "@/lib/portal-url";
-import { QrCodeDisplay } from "./QrCodeDisplay";
-import { useToast } from "./ui/ToastProvider";
+import { resolveClientBaseUrl } from "@/lib/portal-url";
 
 export type PublicRouteId =
   | "home"
   | "licenses"
   | "pharmacists"
   | "stock"
-  | "audit"
-  | "qr";
+  | "audit";
 
 interface PublicShellProps {
   store: Store;
@@ -52,16 +41,10 @@ export function PublicShell({
   initialBaseUrl,
   children,
 }: PublicShellProps) {
-  const toast = useToast();
-  const [showQrModal, setShowQrModal] = useState(false);
-  const [copiedUrl, setCopiedUrl] = useState(false);
   const [showTopBtn, setShowTopBtn] = useState(false);
-  const [baseUrl, setBaseUrl] = useState(() =>
-    resolveClientBaseUrl(store.publicBaseUrl, initialBaseUrl)
-  );
 
   useEffect(() => {
-    setBaseUrl(resolveClientBaseUrl(store.publicBaseUrl, initialBaseUrl));
+    void resolveClientBaseUrl(store.publicBaseUrl, initialBaseUrl);
   }, [store.publicBaseUrl, initialBaseUrl]);
 
   useEffect(() => {
@@ -73,35 +56,7 @@ export function PublicShell({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setShowQrModal(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   const t = dict[lang];
-  const currentPathMap: Record<PublicRouteId, string> = {
-    home: "/",
-    licenses: "/licenses",
-    pharmacists: "/pharmacists",
-    stock: "/stock",
-    audit: "/audit",
-    qr: "/qr",
-  };
-  const modalQrUrl = buildPortalTargetUrl(baseUrl, currentPathMap[activeRoute]);
-
-  async function handleCopyQrUrl() {
-    try {
-      await navigator.clipboard.writeText(modalQrUrl);
-      setCopiedUrl(true);
-      toast.success("Portal URL copied");
-      setTimeout(() => setCopiedUrl(false), 1800);
-    } catch {
-      toast.error("Unable to copy URL");
-    }
-  }
 
   const navLinks: { id: PublicRouteId; href: string; label: string }[] = [
     { id: "home", href: "/", label: lang === "hi" ? "होम" : "Home" },
@@ -125,7 +80,6 @@ export function PublicShell({
       href: "/audit",
       label: lang === "hi" ? "ऑडिट" : "Audit",
     },
-    { id: "qr", href: "/qr", label: "QR" },
   ];
 
   return (
@@ -275,9 +229,6 @@ export function PublicShell({
               <Link href="/audit" className="hover:text-[#104edf]">
                 {t.navAudit}
               </Link>
-              <Link href="/qr" className="hover:text-[#104edf]">
-                QR Verify
-              </Link>
               <a href="/api/public/stock-csv" className="hover:text-[#104edf]">
                 {t.exportCsv}
               </a>
@@ -324,6 +275,12 @@ export function PublicShell({
             label: lang === "hi" ? "स्टॉक" : "Stock",
             icon: <Package className="h-6 w-6" />,
           },
+          {
+            id: "audit" as PublicRouteId,
+            href: "/audit",
+            label: lang === "hi" ? "ऑडिट" : "Audit",
+            icon: <ClipboardList className="h-6 w-6" />,
+          },
         ].map((item) => {
           const isActive = activeRoute === item.id;
           return (
@@ -341,19 +298,6 @@ export function PublicShell({
             </Link>
           );
         })}
-
-        <button
-          type="button"
-          onClick={() => setShowQrModal(true)}
-          className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] font-semibold transition ${
-            activeRoute === "qr"
-              ? "bg-[#eef4ff] text-[#104edf]"
-              : "text-[#104edf] active:bg-[#eef4ff]"
-          }`}
-        >
-          <QrCode className="h-6 w-6" />
-          <span>QR</span>
-        </button>
       </nav>
 
       {/* Scroll-to-Top Floating Button */}
@@ -366,69 +310,6 @@ export function PublicShell({
         >
           <ArrowUp className="h-4 w-4" />
         </button>
-      )}
-
-      {/* Auto-Domain Counter QR Modal */}
-      {showQrModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#081d48]/60 backdrop-blur-[2px] sm:items-center sm:p-4"
-          onClick={() => setShowQrModal(false)}
-        >
-          <div
-            className="animate-modal-in w-full max-w-md rounded-t-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-mono text-xs font-semibold text-[#104edf]">
-                  {store.fsdaCircularRef}
-                </p>
-                <h3 className="text-base font-bold text-[#081d48]">
-                  {t.scanCounterQr}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowQrModal(false)}
-                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#081d48]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-col items-center rounded-xl border border-slate-200/80 bg-[#f8faff] p-6 text-center">
-              <QrCodeDisplay url={modalQrUrl} size={190} />
-              <p className="mt-4 text-sm font-bold text-[#081d48]">
-                {store.storeName}
-              </p>
-              <div className="mt-2 flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1">
-                <p className="max-w-[230px] truncate font-mono text-xs text-[#081d48]">
-                  {modalQrUrl}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCopyQrUrl}
-                  className="shrink-0 rounded p-0.5 text-slate-400 hover:text-[#104edf]"
-                  title={t.copy}
-                >
-                  {copiedUrl ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </button>
-              </div>
-              <Link
-                href="/qr"
-                onClick={() => setShowQrModal(false)}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white hover:brightness-95"
-              >
-                Open Full QR Verification Page
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

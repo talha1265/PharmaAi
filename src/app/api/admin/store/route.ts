@@ -128,7 +128,6 @@ export async function PATCH(req: NextRequest) {
 
   revalidatePath("/");
   revalidatePath("/stock");
-  revalidatePath("/qr");
 
   return NextResponse.json({ store: updated });
 }
