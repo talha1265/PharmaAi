@@ -25,6 +25,7 @@ import {
   BadgeCheck,
   FileCheck2,
   HelpCircle,
+  X,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -129,6 +130,7 @@ export function PublicStorefront({
   const toast = useToast();
   const [lang, setLang] = usePortalLang("en");
   const [heroSearch, setHeroSearch] = useState("");
+  const [stockSearch, setStockSearch] = useState("");
   const [scheduleFilter, setScheduleFilter] = useState("all");
   const [previewDoc, setPreviewDoc] = useState<DrugLicense | null>(null);
   const [selectedMed, setSelectedMed] = useState<Medicine | null>(null);
@@ -192,12 +194,20 @@ export function PublicStorefront({
   }, [medicines]);
 
   const highlightedMedicines = useMemo(() => {
-    const list =
-      scheduleFilter === "all"
-        ? medicines
-        : medicines.filter((m) => m.scheduleType === scheduleFilter);
-    return list.slice(0, 10);
-  }, [medicines, scheduleFilter]);
+    const q = stockSearch.trim().toLowerCase();
+    return medicines.filter((m) => {
+      if (scheduleFilter !== "all" && m.scheduleType !== scheduleFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        m.brandName.toLowerCase().includes(q) ||
+        m.genericSalt.toLowerCase().includes(q) ||
+        m.manufacturer.toLowerCase().includes(q) ||
+        m.category.toLowerCase().includes(q)
+      );
+    });
+  }, [medicines, scheduleFilter, stockSearch]);
 
   const categoryBreakdown = useMemo(() => {
     const counts = new Map<string, number>();
@@ -821,168 +831,283 @@ export function PublicStorefront({
               onSelectSchedule={setScheduleFilter}
             />
 
-            {/* Desktop Clean List Table */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200/80 bg-[#f8faff] text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
-                    <th className="px-6 py-3.5">{t.brandName}</th>
-                    <th className="px-4 py-3.5">{t.genericSalt}</th>
-                    <th className="px-4 py-3.5">{t.schedule}</th>
-                    <th className="px-4 py-3.5">{t.availability}</th>
-                    {showPtrPtc && (
-                      <>
-                        <th className="px-4 py-3.5 text-right">{t.ptr}</th>
-                        <th className="px-4 py-3.5 text-right">{t.ptc}</th>
-                      </>
-                    )}
-                    <th className="px-6 py-3.5 text-right">{t.mrp}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {highlightedMedicines.slice(0, 8).map((med) => {
-                    const schOpt = getScheduleOption(med.scheduleType);
-                    return (
-                      <tr
-                        key={med.id}
-                        onClick={() => setSelectedMed(med)}
-                        className="cursor-pointer transition hover:bg-[#f8faff]"
-                      >
-                        <td className="px-6 py-4">
-                          <p className="font-semibold text-[#081d48]">
-                            {med.brandName}
+            {/* Clean Inline Search Bar Toolbar */}
+            <div className="no-print flex flex-col gap-2.5 border-b border-slate-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="relative flex-1 sm:max-w-md">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={stockSearch}
+                  onChange={(e) => setStockSearch(e.target.value)}
+                  placeholder={
+                    lang === "hi"
+                      ? "सूची में दवा, साल्ट या कंपनी खोजें..."
+                      : "Search list by medicine, salt, or manufacturer..."
+                  }
+                  className="w-full rounded-full border border-slate-200/90 bg-[#f8faff] py-2 pl-10 pr-9 text-xs font-medium text-[#081d48] placeholder:text-slate-400 transition focus:border-[#104edf] focus:bg-white focus:outline-none sm:text-sm"
+                />
+                {stockSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setStockSearch("")}
+                    aria-label="Clear list search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-200/60 hover:text-[#081d48]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#506080] sm:justify-end">
+                <span className="tabular-nums rounded-full border border-slate-200/80 bg-[#f8faff] px-3 py-1 font-semibold">
+                  Showing{" "}
+                  <strong className="text-[#081d48]">
+                    {highlightedMedicines.length}
+                  </strong>{" "}
+                  of {medicines.length}
+                </span>
+                {(stockSearch || scheduleFilter !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockSearch("");
+                      setScheduleFilter("all");
+                    }}
+                    className="font-semibold text-[#104edf] hover:underline"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Desktop Premium Scrollable List Table */}
+            <div className="hidden md:block">
+              <div className="premium-scrollbar relative max-h-[420px] overflow-x-auto overflow-y-auto overscroll-contain">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead className="sticky top-0 z-10 bg-[#f8faff]/95 backdrop-blur-sm shadow-[0_1px_0_0_rgba(226,232,240,0.9)]">
+                    <tr className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+                      <th className="px-6 py-3.5">{t.brandName}</th>
+                      <th className="px-4 py-3.5">{t.genericSalt}</th>
+                      <th className="px-4 py-3.5">{t.schedule}</th>
+                      <th className="px-4 py-3.5">{t.availability}</th>
+                      {showPtrPtc && (
+                        <>
+                          <th className="px-4 py-3.5 text-right">{t.ptr}</th>
+                          <th className="px-4 py-3.5 text-right">{t.ptc}</th>
+                        </>
+                      )}
+                      <th className="px-6 py-3.5 text-right">{t.mrp}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {highlightedMedicines.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={showPtrPtc ? 7 : 5}
+                          className="px-6 py-12 text-center"
+                        >
+                          <p className="text-sm font-medium text-[#506080]">
+                            No medicines match{" "}
+                            {stockSearch ? `"${stockSearch}"` : "this filter"}.
                           </p>
-                          <p className="text-xs text-[#506080]">
-                            {med.dosageForm} · {med.packSize}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStockSearch("");
+                              setScheduleFilter("all");
+                            }}
+                            className="mt-2.5 rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-[#104edf] hover:bg-blue-50"
+                          >
+                            {t.clearFilters}
+                          </button>
+                        </td>
+                      </tr>
+                    ) : (
+                      highlightedMedicines.map((med) => {
+                        const schOpt = getScheduleOption(med.scheduleType);
+                        return (
+                          <tr
+                            key={med.id}
+                            onClick={() => setSelectedMed(med)}
+                            className="group cursor-pointer transition-colors hover:bg-[#f4f7ff]/85"
+                          >
+                            <td className="px-6 py-3.5">
+                              <p className="font-semibold text-[#081d48] transition-colors group-hover:text-[#104edf]">
+                                {med.brandName}
+                              </p>
+                              <p className="text-xs text-[#506080]">
+                                {med.dosageForm} · {med.packSize}
+                                {med.expiryMonth
+                                  ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
+                                  : ""}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3.5 text-xs font-medium text-[#081d48]">
+                              {med.genericSalt}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#081d48]">
+                                <span
+                                  className="h-2 w-2 rounded-full"
+                                  style={{ backgroundColor: schOpt.color }}
+                                />
+                                {med.scheduleType}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span
+                                className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                  med.stockStatus === "in_stock"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : med.stockStatus === "low_stock"
+                                      ? "bg-amber-50 text-amber-800"
+                                      : "bg-rose-50 text-rose-700"
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    med.stockStatus === "in_stock"
+                                      ? "bg-emerald-600"
+                                      : med.stockStatus === "low_stock"
+                                        ? "bg-amber-500"
+                                        : "bg-rose-600"
+                                  }`}
+                                />
+                                {med.stockStatus === "in_stock"
+                                  ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
+                                  : med.stockStatus === "low_stock"
+                                    ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
+                                    : t.outOfStock}
+                              </span>
+                            </td>
+                            {showPtrPtc && (
+                              <>
+                                <td className="tabular-nums px-4 py-3.5 text-right font-mono text-xs text-[#506080]">
+                                  {formatINR(med.ptr)}
+                                </td>
+                                <td className="tabular-nums px-4 py-3.5 text-right font-mono text-xs font-semibold text-[#081d48]">
+                                  {formatINR(med.ptc)}
+                                </td>
+                              </>
+                            )}
+                            <td className="tabular-nums px-6 py-3.5 text-right font-mono text-sm font-bold text-[#081d48]">
+                              <span className="inline-flex items-center gap-1.5">
+                                {formatINR(med.mrp)}
+                                <ChevronRight className="h-3.5 w-3.5 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#104edf]" />
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Mobile Premium Scrollable List View */}
+            <div className="premium-scrollbar max-h-[440px] divide-y divide-slate-100 overflow-y-auto overscroll-contain md:hidden">
+              {highlightedMedicines.length === 0 ? (
+                <div className="p-8 text-center">
+                  <p className="text-xs font-medium text-[#506080]">
+                    No medicines match{" "}
+                    {stockSearch ? `"${stockSearch}"` : "this filter"}.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockSearch("");
+                      setScheduleFilter("all");
+                    }}
+                    className="mt-2.5 rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-[#104edf]"
+                  >
+                    {t.clearFilters}
+                  </button>
+                </div>
+              ) : (
+                highlightedMedicines.map((med) => {
+                  const schOpt = getScheduleOption(med.scheduleType);
+                  return (
+                    <div
+                      key={med.id}
+                      onClick={() => setSelectedMed(med)}
+                      className="cursor-pointer space-y-2 p-4 transition-colors active:bg-[#f4f7ff]"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="text-sm font-bold text-[#081d48]">
+                              {med.brandName}
+                            </p>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-[#f8faff] px-2 py-0.5 text-[10px] font-semibold text-[#081d48]">
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{ backgroundColor: schOpt.color }}
+                              />
+                              {med.scheduleType}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs font-medium text-[#506080]">
+                            {med.genericSalt}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">
+                            {med.manufacturer} · {med.packSize}
                             {med.expiryMonth
                               ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
                               : ""}
                           </p>
-                        </td>
-                        <td className="px-4 py-4 text-xs font-medium text-[#081d48]">
-                          {med.genericSalt}
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#081d48]">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: schOpt.color }}
-                            />
-                            {med.scheduleType}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span
-                            className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                              med.stockStatus === "in_stock"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : med.stockStatus === "low_stock"
-                                  ? "bg-amber-50 text-amber-800"
-                                  : "bg-rose-50 text-rose-700"
-                            }`}
-                          >
-                            <span
-                              className={`h-1.5 w-1.5 rounded-full ${
-                                med.stockStatus === "in_stock"
-                                  ? "bg-emerald-600"
-                                  : med.stockStatus === "low_stock"
-                                    ? "bg-amber-500"
-                                    : "bg-rose-600"
-                              }`}
-                            />
-                            {med.stockStatus === "in_stock"
-                              ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
-                              : med.stockStatus === "low_stock"
-                                ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
-                                : t.outOfStock}
-                          </span>
-                        </td>
-                        {showPtrPtc && (
-                          <>
-                            <td className="tabular-nums px-4 py-4 text-right font-mono text-xs text-[#506080]">
-                              {formatINR(med.ptr)}
-                            </td>
-                            <td className="tabular-nums px-4 py-4 text-right font-mono text-xs font-semibold text-[#081d48]">
-                              {formatINR(med.ptc)}
-                            </td>
-                          </>
-                        )}
-                        <td className="tabular-nums px-6 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
+                        </div>
+                        <span className="tabular-nums shrink-0 rounded-lg bg-[#f4f7ff] px-2.5 py-1 font-mono text-sm font-bold text-[#081d48]">
                           {formatINR(med.mrp)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span
+                          className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            med.stockStatus === "in_stock"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : med.stockStatus === "low_stock"
+                                ? "bg-amber-50 text-amber-800"
+                                : "bg-rose-50 text-rose-700"
+                          }`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              med.stockStatus === "in_stock"
+                                ? "bg-emerald-600"
+                                : med.stockStatus === "low_stock"
+                                  ? "bg-amber-500"
+                                  : "bg-rose-600"
+                            }`}
+                          />
+                          {med.stockStatus === "out_of_stock"
+                            ? t.outOfStock
+                            : `${med.stockQty} ${med.stockUnit}`}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-slate-400">
+                          Tap for details
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
-            {/* Mobile Compact List View */}
-            <div className="divide-y divide-slate-100 md:hidden">
-              {highlightedMedicines.slice(0, 8).map((med) => {
-                const schOpt = getScheduleOption(med.scheduleType);
-                return (
-                  <div
-                    key={med.id}
-                    onClick={() => setSelectedMed(med)}
-                    className="cursor-pointer space-y-2 p-4 transition active:bg-[#f8faff]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="text-sm font-bold text-[#081d48]">
-                            {med.brandName}
-                          </p>
-                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-[#f8faff] px-2 py-0.5 text-[10px] font-semibold text-[#081d48]">
-                            <span
-                              className="h-1.5 w-1.5 rounded-full"
-                              style={{ backgroundColor: schOpt.color }}
-                            />
-                            {med.scheduleType}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-xs font-medium text-[#506080]">
-                          {med.genericSalt}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-slate-400">
-                          {med.manufacturer} · {med.packSize}
-                          {med.expiryMonth
-                            ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
-                            : ""}
-                        </p>
-                      </div>
-                      <span className="tabular-nums shrink-0 rounded-lg bg-[#f4f7ff] px-2.5 py-1 font-mono text-sm font-bold text-[#081d48]">
-                        {formatINR(med.mrp)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <span
-                        className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          med.stockStatus === "in_stock"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : med.stockStatus === "low_stock"
-                              ? "bg-amber-50 text-amber-800"
-                              : "bg-rose-50 text-rose-700"
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            med.stockStatus === "in_stock"
-                              ? "bg-emerald-600"
-                              : med.stockStatus === "low_stock"
-                                ? "bg-amber-500"
-                                : "bg-rose-600"
-                          }`}
-                        />
-                        {med.stockStatus === "out_of_stock"
-                          ? t.outOfStock
-                          : `${med.stockQty} ${med.stockUnit}`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+            {/* Subtle Scrollable Footer Strip */}
+            <div className="no-print flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-[#f8faff]/90 px-4 py-2.5 text-[11px] text-[#506080] sm:px-6">
+              <span>
+                Scroll list to inspect stock · Tap any row for batch details &amp; WhatsApp enquiry
+              </span>
+              <Link
+                href="/stock"
+                className="inline-flex items-center gap-1 font-semibold text-[#104edf] hover:underline"
+              >
+                Open Full Stock Page <ArrowRight className="h-3 w-3" />
+              </Link>
             </div>
           </section>
 

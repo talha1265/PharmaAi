@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { stockAuditLogs, stores } from "@/db/schema";
@@ -124,6 +125,10 @@ export async function PATCH(req: NextRequest) {
     totalItems: 0,
     performedBy: auth.session.email,
   });
+
+  revalidatePath("/");
+  revalidatePath("/stock");
+  revalidatePath("/qr");
 
   return NextResponse.json({ store: updated });
 }

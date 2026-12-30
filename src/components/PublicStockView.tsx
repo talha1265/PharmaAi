@@ -424,10 +424,11 @@ export function PublicStockView({
           )}
 
           {/* Desktop Table */}
-          <div className={viewMode === "table" ? "hidden overflow-x-auto md:block" : "hidden"}>
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200/80 bg-[#f8faff] text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+          <div className={viewMode === "table" ? "hidden md:block" : "hidden"}>
+            <div className="premium-scrollbar relative max-h-[580px] overflow-x-auto overflow-y-auto overscroll-contain">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="sticky top-0 z-10 bg-[#f8faff]/95 backdrop-blur-sm shadow-[0_1px_0_0_rgba(226,232,240,0.9)]">
+                  <tr className="text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
                   <th className="px-6 py-3.5">{t.brandName}</th>
                   <th className="px-4 py-3.5">{t.genericSalt}</th>
                   <th className="px-4 py-3.5">{t.manufacturer}</th>
@@ -559,10 +560,11 @@ export function PublicStockView({
                 )}
               </tbody>
             </table>
+            </div>
           </div>
 
-          {/* Mobile Cards */}
-          <div className="divide-y divide-slate-100 md:hidden">
+          {/* Mobile Scrollable List */}
+          <div className="premium-scrollbar max-h-[540px] divide-y divide-slate-100 overflow-y-auto overscroll-contain md:hidden">
             {paginatedMedicines.length === 0 ? (
               <div className="p-8 text-center">
                 <p className="text-sm text-[#506080]">{t.noMedicinesFound}</p>

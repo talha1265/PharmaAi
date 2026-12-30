@@ -104,6 +104,10 @@ export function StoreSettingsManager({
   }, [store]);
 
   useEffect(() => {
+    setForm(buildFormFromStore(store));
+  }, [store]);
+
+  useEffect(() => {
     setAdminName(admin.name);
     setAdminEmail(admin.email);
   }, [admin.name, admin.email]);
@@ -705,7 +709,7 @@ export function StoreSettingsManager({
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#081d48]">
-                WhatsApp Number (Optional)
+                WhatsApp Number (for Medicine Enquire)
               </label>
               <input
                 value={form.whatsappNumber}
@@ -715,6 +719,9 @@ export function StoreSettingsManager({
                 placeholder="+91 98390 44210"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
               />
+              <p className="mt-1 text-[11px] text-[#506080]">
+                Medicine WhatsApp Enquire buttons message this number (uses Phone Helpline if left blank).
+              </p>
             </div>
 
             <div>
