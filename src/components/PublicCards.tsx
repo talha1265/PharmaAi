@@ -521,36 +521,34 @@ export function MedicineDetailModal({
           {med.scheduleType === "OTC" ? t.otcNote : t.prescriptionNote}
         </p>
 
-        <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-200 bg-white/95 px-5 py-3.5 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3.5">
+          {telHref && (
+            <a
+              href={telHref}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
+            >
+              <Phone className="h-3 w-3 text-[#104edf]" />
+              {lang === "hi" ? "कॉल" : "Call"}
+            </a>
+          )}
+
           {inquiryUrl ? (
             <a
               href={inquiryUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-w-[180px] flex-1 items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
             >
-              <MessageCircle className="h-4 w-4 shrink-0" />
-              {lang === "hi"
-                ? "WhatsApp पूछताछ करें"
-                : "WhatsApp Enquire"}
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+              {lang === "hi" ? "WhatsApp पूछताछ" : "WhatsApp Enquire"}
             </a>
           ) : (
-            <span className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-500">
-              <MessageCircle className="h-4 w-4" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-500">
+              <MessageCircle className="h-3.5 w-3.5" />
               {lang === "hi"
-                ? "WhatsApp नंबर एडमिन में जोड़ें"
-                : "Configure store WhatsApp number in Admin"}
+                ? "WhatsApp नंबर उपलब्ध नहीं"
+                : "WhatsApp not configured"}
             </span>
-          )}
-
-          {telHref && (
-            <a
-              href={telHref}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
-            >
-              <Phone className="h-3.5 w-3.5 text-[#104edf]" />
-              {lang === "hi" ? "कॉल करें" : "Call Counter"}
-            </a>
           )}
         </div>
       </div>
@@ -563,14 +561,12 @@ export function MedicineLiveCard({
   med,
   lang,
   showPtrPtc,
-  inquiryUrl,
   onSelect,
   className = "",
 }: {
   med: Medicine;
   lang: Lang;
   showPtrPtc: boolean;
-  inquiryUrl?: string;
   onSelect: (med: Medicine) => void;
   className?: string;
 }) {
@@ -582,17 +578,10 @@ export function MedicineLiveCard({
   );
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       onClick={() => onSelect(med)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(med);
-        }
-      }}
-      className={`group flex cursor-pointer snap-start flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md active:scale-[0.99] ${className}`}
+      className={`group flex snap-start flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md active:scale-[0.99] ${className}`}
     >
       <div>
         <div className="flex items-center justify-between gap-2">
@@ -670,20 +659,7 @@ export function MedicineLiveCard({
             )}
           </div>
         </div>
-
-        {inquiryUrl && (
-          <a
-            href={inquiryUrl}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="mt-1 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
-          >
-            <MessageCircle className="h-3.5 w-3.5" />
-            {lang === "hi" ? "WhatsApp पूछताछ" : "WhatsApp Enquire"}
-          </a>
-        )}
       </div>
-    </div>
+    </button>
   );
 }

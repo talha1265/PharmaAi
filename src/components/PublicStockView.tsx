@@ -13,7 +13,6 @@ import {
   X,
   LayoutGrid,
   Table2,
-  MessageCircle,
 } from "lucide-react";
 import type { DrugLicense, Medicine, Store } from "@/db/schema";
 import {
@@ -417,7 +416,6 @@ export function PublicStockView({
                     med={med}
                     lang={lang}
                     showPtrPtc={showPtrPtc}
-                    inquiryUrl={buildMedicineInquiryUrl(store, med)}
                     onSelect={setSelectedMed}
                   />
                 ))
@@ -441,15 +439,14 @@ export function PublicStockView({
                       <th className="px-4 py-3.5 text-right">{t.ptc}</th>
                     </>
                   )}
-                  <th className="px-4 py-3.5 text-right">{t.mrp}</th>
-                  <th className="px-6 py-3.5 text-right">WhatsApp</th>
+                  <th className="px-6 py-3.5 text-right">{t.mrp}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {paginatedMedicines.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={showPtrPtc ? 9 : 7}
+                      colSpan={showPtrPtc ? 8 : 6}
                       className="px-6 py-12 text-center"
                     >
                       <p className="text-sm text-[#506080]">
@@ -553,25 +550,8 @@ export function PublicStockView({
                             </td>
                           </>
                         )}
-                        <td className="tabular-nums px-4 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
+                        <td className="tabular-nums px-6 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
                           {formatINR(med.mrp)}
-                        </td>
-                        <td className="no-print px-6 py-4 text-right">
-                          {(() => {
-                            const waUrl = buildMedicineInquiryUrl(store, med);
-                            return waUrl ? (
-                              <a
-                                href={waUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
-                              >
-                                <MessageCircle className="h-3.5 w-3.5" />
-                                Inquire
-                              </a>
-                            ) : null;
-                          })()}
                         </td>
                       </tr>
                     );
@@ -597,71 +577,54 @@ export function PublicStockView({
                 )}
               </div>
             ) : (
-              paginatedMedicines.map((med) => {
-                const waUrl = buildMedicineInquiryUrl(store, med);
-                return (
-                  <div
-                    key={med.id}
-                    onClick={() => setSelectedMed(med)}
-                    className="cursor-pointer space-y-2.5 p-4 text-left active:bg-[#f8faff]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-[#081d48]">
-                          {med.brandName}
-                        </p>
-                        <p className="mt-0.5 text-xs text-[#506080]">
-                          {med.genericSalt}
-                        </p>
-                      </div>
-                      <span className="tabular-nums shrink-0 rounded-lg bg-[#f4f7ff] px-2.5 py-1 font-mono text-sm font-bold text-[#081d48]">
-                        {formatINR(med.mrp)}
-                      </span>
+              paginatedMedicines.map((med) => (
+                <div
+                  key={med.id}
+                  onClick={() => setSelectedMed(med)}
+                  className="cursor-pointer space-y-2.5 p-4 text-left active:bg-[#f8faff]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-bold text-[#081d48]">
+                        {med.brandName}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#506080]">
+                        {med.genericSalt}
+                      </p>
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#506080]">
-                      <span className="truncate">
-                        {med.manufacturer} · {med.scheduleType}
-                      </span>
-                      <span
-                        className={`tabular-nums inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          med.stockStatus === "in_stock"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : med.stockStatus === "low_stock"
-                              ? "bg-amber-50 text-amber-800"
-                              : "bg-rose-50 text-rose-700"
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            med.stockStatus === "in_stock"
-                              ? "bg-emerald-600"
-                              : med.stockStatus === "low_stock"
-                                ? "bg-amber-500"
-                                : "bg-rose-600"
-                          }`}
-                        />
-                        {med.stockStatus === "out_of_stock"
-                          ? t.outOfStock
-                          : `${med.stockQty} ${med.stockUnit}`}
-                      </span>
-                    </div>
-                    {waUrl && (
-                      <div className="pt-0.5">
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="no-print inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 active:bg-emerald-600 active:text-white"
-                        >
-                          <MessageCircle className="h-3 w-3" />
-                          WhatsApp Inquire
-                        </a>
-                      </div>
-                    )}
+                    <span className="tabular-nums shrink-0 rounded-lg bg-[#f4f7ff] px-2.5 py-1 font-mono text-sm font-bold text-[#081d48]">
+                      {formatINR(med.mrp)}
+                    </span>
                   </div>
-                );
-              })
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#506080]">
+                    <span className="truncate">
+                      {med.manufacturer} · {med.scheduleType}
+                    </span>
+                    <span
+                      className={`tabular-nums inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        med.stockStatus === "in_stock"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : med.stockStatus === "low_stock"
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-rose-50 text-rose-700"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          med.stockStatus === "in_stock"
+                            ? "bg-emerald-600"
+                            : med.stockStatus === "low_stock"
+                              ? "bg-amber-500"
+                              : "bg-rose-600"
+                        }`}
+                      />
+                      {med.stockStatus === "out_of_stock"
+                        ? t.outOfStock
+                        : `${med.stockQty} ${med.stockUnit}`}
+                    </span>
+                  </div>
+                </div>
+              ))
             )}
           </div>
 

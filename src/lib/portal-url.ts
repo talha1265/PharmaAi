@@ -83,3 +83,41 @@ export function buildMedicineInquiryUrl(
   const message = `Hello ${store.storeName}, I would like to inquire about counter availability for *${med.brandName}* (${med.genericSalt}, ${med.packSize} · MRP ₹${mrpText}).`;
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
+
+export function extractCoordsFromMapUrl(
+  rawUrl?: string | null
+): { lat: number; lng: number } | null {
+  const url = String(rawUrl ?? "").trim();
+  if (!url) return null;
+  const match = url.match(
+    /(?:@|[?&](?:q|ll|center)=)(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/
+  );
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -85 || lat > 85 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+
+export function latLngToTileCoords(
+  lat: number,
+  lng: number,
+  zoom: number
+): { tileX: number; tileY: number; fracX: number; fracY: number; n: number } {
+  const n = Math.pow(2, zoom);
+  const clampedLat = Math.max(-85.0511, Math.min(85.0511, lat));
+  const latRad = (clampedLat * Math.PI) / 180;
+  const xFloat = ((lng + 180) / 360) * n;
+  const yFloat =
+    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  const tileX = Math.floor(xFloat);
+  const tileY = Math.floor(yFloat);
+  return {
+    tileX,
+    tileY,
+    fracX: xFloat - tileX,
+    fracY: yFloat - tileY,
+    n,
+  };
+}

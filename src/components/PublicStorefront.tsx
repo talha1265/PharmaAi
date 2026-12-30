@@ -25,7 +25,6 @@ import {
   BadgeCheck,
   FileCheck2,
   HelpCircle,
-  MessageCircle,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -791,8 +790,8 @@ export function PublicStorefront({
                     </span>
                   </div>
                   <p className="text-xs text-[#506080]">
-                    Quick counter availability list — inquire on WhatsApp or
-                    browse all {medicines.length} medicines
+                    Tap any medicine for details &amp; WhatsApp enquiry — browse
+                    all {medicines.length} items
                   </p>
                 </div>
               </div>
@@ -837,14 +836,12 @@ export function PublicStorefront({
                         <th className="px-4 py-3.5 text-right">{t.ptc}</th>
                       </>
                     )}
-                    <th className="px-4 py-3.5 text-right">{t.mrp}</th>
-                    <th className="px-6 py-3.5 text-right">WhatsApp</th>
+                    <th className="px-6 py-3.5 text-right">{t.mrp}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {highlightedMedicines.slice(0, 8).map((med) => {
                     const schOpt = getScheduleOption(med.scheduleType);
-                    const waUrl = buildMedicineInquiryUrl(store, med);
                     return (
                       <tr
                         key={med.id}
@@ -910,22 +907,8 @@ export function PublicStorefront({
                             </td>
                           </>
                         )}
-                        <td className="tabular-nums px-4 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
+                        <td className="tabular-nums px-6 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
                           {formatINR(med.mrp)}
-                        </td>
-                        <td className="no-print px-6 py-4 text-right">
-                          {waUrl && (
-                            <a
-                              href={waUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" />
-                              Inquire
-                            </a>
-                          )}
                         </td>
                       </tr>
                     );
@@ -938,7 +921,6 @@ export function PublicStorefront({
             <div className="divide-y divide-slate-100 md:hidden">
               {highlightedMedicines.slice(0, 8).map((med) => {
                 const schOpt = getScheduleOption(med.scheduleType);
-                const waUrl = buildMedicineInquiryUrl(store, med);
                 return (
                   <div
                     key={med.id}
@@ -997,19 +979,6 @@ export function PublicStorefront({
                           ? t.outOfStock
                           : `${med.stockQty} ${med.stockUnit}`}
                       </span>
-
-                      {waUrl && (
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="no-print inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 active:bg-emerald-600 active:text-white"
-                        >
-                          <MessageCircle className="h-3 w-3" />
-                          WhatsApp Inquire
-                        </a>
-                      )}
                     </div>
                   </div>
                 );

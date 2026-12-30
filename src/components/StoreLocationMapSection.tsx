@@ -1,19 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Clock,
   Copy,
   ExternalLink,
+  LocateFixed,
   Mail,
   MapPin,
+  MessageCircle,
+  Minus,
   Navigation,
   Phone,
-  MessageCircle,
+  Plus,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
-import { buildWhatsAppNumber } from "@/lib/portal-url";
+import {
+  buildWhatsAppNumber,
+  extractCoordsFromMapUrl,
+  latLngToTileCoords,
+} from "@/lib/portal-url";
 import { useToast } from "./ui/ToastProvider";
 
 interface StoreLocationMapSectionProps {
@@ -21,21 +28,12 @@ interface StoreLocationMapSectionProps {
   mapsUrl: string;
 }
 
-function buildMapEmbedSrc(store: Store): string {
-  const customUrl = store.mapDirectionsUrl?.trim() ?? "";
+const DEFAULT_LUCKNOW_COORDS = { lat: 26.8516, lng: 80.9459 };
+const DEFAULT_INDIA_COORDS = { lat: 26.8467, lng: 80.9462 };
+const TILE_OFFSETS_X = [-3, -2, -1, 0, 1, 2, 3];
+const TILE_OFFSETS_Y = [-2, -1, 0, 1, 2];
 
-  // If admin pasted a direct Google Maps Embed URL
-  if (customUrl.includes("/maps/embed")) {
-    return customUrl;
-  }
-
-  // If admin pasted a Google Maps link with @lat,lng coordinates
-  const coordMatch = customUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-  if (coordMatch) {
-    return `https://www.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}&z=16&output=embed`;
-  }
-
-  // Strip shop/floor prefixes iteratively so Google Maps geocodes the street/landmark accurately
+function cleanStreetQuery(store: Store): string {
   const cleanStreet = store.addressLine1
     .split(",")
     .map((part) => part.trim())
@@ -48,8 +46,7 @@ function buildMapEmbedSrc(store: Store): string {
     )
     .join(", ");
   const streetPart = cleanStreet || store.addressLine1;
-  const query = `${streetPart}, ${store.city}, ${store.district}, ${store.state} ${store.pincode}`;
-  return `https://www.google.com/maps?q=${encodeURIComponent(query)}&z=16&output=embed`;
+  return `${streetPart}, ${store.city}, ${store.state} ${store.pincode}`;
 }
 
 export function StoreLocationMapSection({
@@ -59,11 +56,77 @@ export function StoreLocationMapSection({
   const toast = useToast();
   const [copiedAddr, setCopiedAddr] = useState(false);
 
+  const initialCoords = useMemo(() => {
+    const parsed = extractCoordsFromMapUrl(store.mapDirectionsUrl);
+    if (parsed) return parsed;
+    if (store.city.toLowerCase().includes("lucknow")) {
+      return DEFAULT_LUCKNOW_COORDS;
+    }
+    return DEFAULT_INDIA_COORDS;
+  }, [store.mapDirectionsUrl, store.city]);
+
+  const [coords, setCoords] = useState(initialCoords);
+  const [zoom, setZoom] = useState(16);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [loadedTiles, setLoadedTiles] = useState<Record<string, boolean>>({});
+  const dragStartRef = useRef<{
+    clientX: number;
+    clientY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
+
+  useEffect(() => {
+    setCoords(initialCoords);
+    setPan({ x: 0, y: 0 });
+  }, [initialCoords]);
+
+  useEffect(() => {
+    if (extractCoordsFromMapUrl(store.mapDirectionsUrl)) return;
+    const controller = new AbortController();
+    const queries = [
+      cleanStreetQuery(store),
+      `${store.city}, ${store.district}, ${store.state} ${store.pincode}`,
+    ];
+
+    async function geocodeAddress() {
+      for (const q of queries) {
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`,
+            { signal: controller.signal }
+          );
+          if (!res.ok) continue;
+          const items = (await res.json()) as Array<{
+            lat?: string;
+            lon?: string;
+          }>;
+          const first = items[0];
+          const lat = Number(first?.lat);
+          const lng = Number(first?.lon);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            setCoords({ lat, lng });
+            return;
+          }
+        } catch {
+          if (controller.signal.aborted) return;
+        }
+      }
+    }
+
+    geocodeAddress();
+    return () => controller.abort();
+  }, [store]);
+
   const fullAddress = `${store.addressLine1}${
     store.addressLine2 ? `, ${store.addressLine2}` : ""
   }, ${store.city}, ${store.district}, ${store.state} - ${store.pincode}`;
 
-  const embedSrc = buildMapEmbedSrc(store);
+  const tileInfo = useMemo(
+    () => latLngToTileCoords(coords.lat, coords.lng, zoom),
+    [coords.lat, coords.lng, zoom]
+  );
 
   async function handleCopyAddress() {
     try {
@@ -74,6 +137,43 @@ export function StoreLocationMapSection({
     } catch {
       toast.error("Unable to copy address");
     }
+  }
+
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest("button, a")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDragging(true);
+    dragStartRef.current = {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      origX: pan.x,
+      origY: pan.y,
+    };
+  }
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.clientX;
+    const dy = e.clientY - dragStartRef.current.clientY;
+    setPan({
+      x: Math.max(-240, Math.min(240, dragStartRef.current.origX + dx)),
+      y: Math.max(-160, Math.min(160, dragStartRef.current.origY + dy)),
+    });
+  }
+
+  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (dragStartRef.current) {
+      dragStartRef.current = null;
+      setIsDragging(false);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    }
+  }
+
+  function changeZoom(delta: number) {
+    setZoom((z) => Math.max(13, Math.min(18, z + delta)));
+    setPan({ x: 0, y: 0 });
   }
 
   return (
@@ -210,14 +310,23 @@ export function StoreLocationMapSection({
           </div>
         </div>
 
-        {/* Right Framed Interactive Map Panel */}
+        {/* Right Full-Bleed Interactive Map Viewport (Zero Iframe Clipping) */}
         <div className="bg-[#f8faff] p-3.5 sm:p-5 lg:col-span-7">
-          <div className="relative h-[300px] w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#e8effa] shadow-inner sm:h-[360px]">
-            {/* Crisp Architectural Street Map Fallback Underlay */}
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            className={`relative h-[300px] w-full touch-none select-none overflow-hidden rounded-2xl border border-slate-200/90 bg-[#e8effa] shadow-inner sm:h-[360px] ${
+              isDragging ? "cursor-grabbing" : "cursor-grab"
+            }`}
+          >
+            {/* Architectural Vector Map Fallback Layer */}
             <svg
               viewBox="0 0 600 360"
+              preserveAspectRatio="xMidYMid slice"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              className="pointer-events-none absolute inset-0 h-full w-full"
             >
               <rect width="600" height="360" fill="#EDF3FD" />
               <g stroke="#FFFFFF" strokeWidth="10">
@@ -230,37 +339,115 @@ export function StoreLocationMapSection({
                 <line x1="0" y1="155" x2="600" y2="155" />
                 <line x1="270" y1="0" x2="270" y2="360" />
               </g>
-              <circle cx="300" cy="170" r="34" fill="#104EDF" opacity="0.12" />
-              <circle cx="300" cy="170" r="14" fill="#104EDF" />
-              <path d="M297 163h6v4h4v6h-4v4h-6v-4h-4v-6h4z" fill="#FFFFFF" />
             </svg>
 
-            <iframe
-              title={`${store.storeName} Location Map`}
-              src={embedSrc}
-              width="100%"
-              height="100%"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-              className="absolute inset-0 z-[1] block h-full w-full border-0"
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
-                border: 0,
-                display: "block",
-              }}
-            />
+            {/* Full-Bleed OpenStreetMap Slippy Tile Grid */}
+            <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+              {TILE_OFFSETS_Y.map((dy) =>
+                TILE_OFFSETS_X.map((dx) => {
+                  const y = tileInfo.tileY + dy;
+                  if (y < 0 || y >= tileInfo.n) return null;
+                  const x =
+                    ((tileInfo.tileX + dx) % tileInfo.n + tileInfo.n) %
+                    tileInfo.n;
+                  const key = `${zoom}-${x}-${y}`;
+                  const leftPx = (dx - tileInfo.fracX) * 256 + pan.x;
+                  const topPx = (dy - tileInfo.fracY) * 256 + pan.y;
 
-            {/* Floating Store Pin Pill */}
-            <div className="no-print pointer-events-none absolute inset-x-3 bottom-3 z-[2] flex flex-wrap items-center justify-between gap-2">
-              <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-[#081d48] shadow-md backdrop-blur-xs">
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={key}
+                      src={`https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`}
+                      alt=""
+                      draggable={false}
+                      onLoad={() =>
+                        setLoadedTiles((prev) =>
+                          prev[key] ? prev : { ...prev, [key]: true }
+                        )
+                      }
+                      style={{
+                        position: "absolute",
+                        left: `calc(50% + ${leftPx}px)`,
+                        top: `calc(50% + ${topPx}px)`,
+                        width: 256,
+                        height: 256,
+                        maxWidth: "none",
+                        maxHeight: "none",
+                        opacity: loadedTiles[key] ? 1 : 0,
+                        transition: "opacity 180ms ease-out",
+                      }}
+                    />
+                  );
+                })
+              )}
+            </div>
+
+            {/* Pharmacy Location Marker Pin */}
+            <div
+              className="pointer-events-none absolute z-[2]"
+              style={{
+                left: `calc(50% + ${pan.x}px)`,
+                top: `calc(50% + ${pan.y}px)`,
+                transform: "translate(-50%, -100%)",
+              }}
+            >
+              <div className="flex flex-col items-center">
+                <span className="mb-1.5 max-w-[200px] truncate rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#081d48] shadow-md">
+                  {store.storeName}
+                </span>
+                <div className="relative flex items-center justify-center">
+                  <span className="absolute h-9 w-9 animate-ping rounded-full bg-[#104edf]/25" />
+                  <span className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#104edf] text-white shadow-lg">
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Top-Right Interactive Map Controls */}
+            <div className="no-print absolute right-3 top-3 z-[3] flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => changeZoom(1)}
+                aria-label="Zoom in"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/90 bg-white/95 text-[#081d48] shadow-sm transition hover:border-[#104edf] hover:text-[#104edf]"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => changeZoom(-1)}
+                aria-label="Zoom out"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/90 bg-white/95 text-[#081d48] shadow-sm transition hover:border-[#104edf] hover:text-[#104edf]"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPan({ x: 0, y: 0 })}
+                aria-label="Recenter map on pharmacy"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/90 bg-white/95 text-[#104edf] shadow-sm transition hover:border-[#104edf]"
+              >
+                <LocateFixed className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Bottom Floating City Pill & Open Full Map CTA */}
+            <div className="no-print pointer-events-none absolute inset-x-3 bottom-3 z-[3] flex flex-wrap items-center justify-between gap-2">
+              <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#081d48] shadow-md backdrop-blur-xs">
                 <span className="h-2 w-2 rounded-full bg-[#104edf]" />
                 <span>
                   {store.city} · PIN {store.pincode}
                 </span>
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[9px] font-normal text-slate-400 hover:underline"
+                >
+                  © OSM
+                </a>
               </div>
 
               <a

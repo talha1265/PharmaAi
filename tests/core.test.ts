@@ -27,6 +27,8 @@ import {
   buildMedicineInquiryUrl,
   buildPortalTargetUrl,
   buildWhatsAppNumber,
+  extractCoordsFromMapUrl,
+  latLngToTileCoords,
   normalizePortalBaseUrl,
   resolveServerBaseUrl,
 } from "../src/lib/portal-url";
@@ -322,4 +324,22 @@ test("WhatsApp medicine inquiry builder formats Indian numbers and medicine deta
   assert.ok(url.startsWith("https://wa.me/919839044210?text="));
   assert.ok(decodeURIComponent(url).includes("Dolo 650"));
   assert.ok(decodeURIComponent(url).includes("33.76"));
+});
+
+test("map coordinate extractor and Mercator tile conversion compute valid tile positions", () => {
+  assert.deepEqual(
+    extractCoordsFromMapUrl("https://www.google.com/maps/@26.8516,80.9459,17z"),
+    { lat: 26.8516, lng: 80.9459 }
+  );
+  assert.deepEqual(
+    extractCoordsFromMapUrl("https://maps.google.com/?q=28.6139,77.2090"),
+    { lat: 28.6139, lng: 77.209 }
+  );
+  assert.equal(extractCoordsFromMapUrl(""), null);
+
+  const tile = latLngToTileCoords(26.8516, 80.9459, 16);
+  assert.equal(tile.n, 65536);
+  assert.ok(tile.tileX > 0 && tile.tileY > 0);
+  assert.ok(tile.fracX >= 0 && tile.fracX < 1);
+  assert.ok(tile.fracY >= 0 && tile.fracY < 1);
 });
