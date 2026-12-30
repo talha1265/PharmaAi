@@ -25,8 +25,7 @@ import {
   BadgeCheck,
   FileCheck2,
   HelpCircle,
-  LayoutGrid,
-  Table2,
+  MessageCircle,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -47,18 +46,20 @@ import {
 } from "@/lib/compliance";
 import { dict } from "@/lib/i18n";
 import { usePortalLang } from "@/lib/use-portal-lang";
-import { resolveClientBaseUrl } from "@/lib/portal-url";
+import {
+  buildMedicineInquiryUrl,
+  resolveClientBaseUrl,
+} from "@/lib/portal-url";
 import { DocumentPreviewModal } from "./DocumentPreviewModal";
 import {
-  PublicStockHealthStrip,
   ScheduleDistributionStrip,
+  WeeklyVerificationMeter,
 } from "./PublicStorefrontGraphics";
 import { PublicShell } from "./PublicShell";
 import {
   AuditTimelineList,
   LicenseCard,
   MedicineDetailModal,
-  MedicineLiveCard,
   PharmacistCard,
 } from "./PublicCards";
 import { HorizontalScrollRow } from "./HorizontalScrollRow";
@@ -130,7 +131,6 @@ export function PublicStorefront({
   const [lang, setLang] = usePortalLang("en");
   const [heroSearch, setHeroSearch] = useState("");
   const [scheduleFilter, setScheduleFilter] = useState("all");
-  const [stockViewMode, setStockViewMode] = useState<"cards" | "table">("cards");
   const [previewDoc, setPreviewDoc] = useState<DrugLicense | null>(null);
   const [selectedMed, setSelectedMed] = useState<Medicine | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -539,14 +539,7 @@ export function PublicStorefront({
               </Link>
             </div>
 
-            <PublicStockHealthStrip
-              total={stockStats.total}
-              inStock={stockStats.inStock}
-              lowStock={stockStats.lowStock}
-              outOfStock={stockStats.outOfStock}
-              weekly={weekly}
-              onFilterStatus={(status) => router.push(`/stock?status=${status}`)}
-            />
+            <WeeklyVerificationMeter weekly={weekly} />
 
             <dl className="grid divide-y divide-slate-100 text-xs sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
               <div className="p-4 sm:px-6 sm:py-5">
@@ -610,13 +603,17 @@ export function PublicStorefront({
 
           {/* 2. Clinical & Regulatory Guarantees (Horizontal Scroll Cards) */}
           <section className="space-y-3">
-            <HorizontalScrollRow ariaLabel="Clinical and regulatory guarantees">
+            <HorizontalScrollRow
+              ariaLabel="Clinical and regulatory guarantees"
+              fadeFrom="surface"
+              className="-mx-4 px-4 sm:mx-0 sm:px-0"
+            >
               {CLINICAL_GUARANTEES.map((g) => {
                 const Icon = g.icon;
                 return (
                   <div
                     key={g.title}
-                    className="w-[76vw] shrink-0 snap-start rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/40 hover:shadow-md sm:w-[270px] lg:flex-1"
+                    className="w-[min(76vw,275px)] shrink-0 snap-start rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/40 hover:shadow-md sm:w-[270px] lg:w-auto lg:flex-1"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eef4ff] text-[#104edf]">
                       <Icon className="h-5 w-5" />
@@ -653,12 +650,16 @@ export function PublicStorefront({
                 </Link>
               </div>
 
-              <HorizontalScrollRow ariaLabel="Health categories">
+              <HorizontalScrollRow
+                ariaLabel="Health categories"
+                fadeFrom="surface"
+                className="-mx-4 px-4 sm:mx-0 sm:px-0"
+              >
                 {categoryBreakdown.map((cat) => (
                   <Link
                     key={cat.name}
                     href={`/stock?category=${encodeURIComponent(cat.name)}`}
-                    className="group flex w-[225px] shrink-0 snap-start items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md"
+                    className="group flex w-[min(64vw,230px)] shrink-0 snap-start items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md sm:w-[235px]"
                   >
                     <TherapeuticCategoryIcon category={cat.name} />
                     <div className="min-w-0 flex-1">
@@ -702,11 +703,14 @@ export function PublicStorefront({
             </div>
 
             <div className="p-4 sm:p-6">
-              <HorizontalScrollRow ariaLabel="Registered pharmacists">
+              <HorizontalScrollRow
+                ariaLabel="Registered pharmacists"
+                className="-mx-4 px-4 sm:mx-0 sm:px-0"
+              >
                 {pharmacists.map((ph) => (
                   <div
                     key={ph.id}
-                    className="w-[84vw] shrink-0 snap-start sm:w-[370px] lg:w-[calc(50%-8px)]"
+                    className="w-[min(84vw,340px)] shrink-0 snap-start sm:w-[360px] lg:w-[calc(50%-8px)]"
                   >
                     <PharmacistCard
                       ph={ph}
@@ -747,11 +751,14 @@ export function PublicStorefront({
             </div>
 
             <div className="p-4 sm:p-6">
-              <HorizontalScrollRow ariaLabel="Statutory drug licenses">
+              <HorizontalScrollRow
+                ariaLabel="Statutory drug licenses"
+                className="-mx-4 px-4 sm:mx-0 sm:px-0"
+              >
                 {licenses.map((lic) => (
                   <div
                     key={lic.id}
-                    className="w-[84vw] shrink-0 snap-start sm:w-[390px] lg:w-[calc(50%-8px)]"
+                    className="w-[min(84vw,350px)] shrink-0 snap-start sm:w-[380px] lg:w-[calc(50%-8px)]"
                   >
                     <LicenseCard
                       lic={lic}
@@ -766,7 +773,7 @@ export function PublicStorefront({
             </div>
           </section>
 
-          {/* 6. Live Medicine Stock Highlights -> /stock (Horizontal Cards + Table Switcher) */}
+          {/* 6. Live Medicine Stock Highlights -> /stock (Clean List View + WhatsApp Inquiry) */}
           <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)]">
             <div className="flex flex-col justify-between gap-3 border-b border-slate-200/80 bg-[#f8faff] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
               <div className="flex items-start gap-3">
@@ -784,39 +791,13 @@ export function PublicStorefront({
                     </span>
                   </div>
                   <p className="text-xs text-[#506080]">
-                    Swipe horizontally to inspect featured stock, expiry &amp;
-                    MRP — or open all {medicines.length} medicines
+                    Quick counter availability list — inquire on WhatsApp or
+                    browse all {medicines.length} medicines
                   </p>
                 </div>
               </div>
 
               <div className="no-print flex flex-wrap items-center gap-2">
-                <div className="hidden items-center rounded-full border border-slate-200 bg-white p-0.5 text-xs font-semibold md:inline-flex">
-                  <button
-                    type="button"
-                    onClick={() => setStockViewMode("cards")}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition ${
-                      stockViewMode === "cards"
-                        ? "bg-[#eef4ff] text-[#104edf]"
-                        : "text-[#506080]"
-                    }`}
-                  >
-                    <LayoutGrid className="h-3.5 w-3.5" />
-                    Cards
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStockViewMode("table")}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition ${
-                      stockViewMode === "table"
-                        ? "bg-[#eef4ff] text-[#104edf]"
-                        : "text-[#506080]"
-                    }`}
-                  >
-                    <Table2 className="h-3.5 w-3.5" />
-                    Table
-                  </button>
-                </div>
                 <a
                   href="/api/public/stock-csv"
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf]"
@@ -841,123 +822,199 @@ export function PublicStorefront({
               onSelectSchedule={setScheduleFilter}
             />
 
-            {/* Horizontal Scroll Cards View (Always on mobile, default on desktop) */}
-            <div
-              className={
-                stockViewMode === "cards" ? "p-4 sm:p-6" : "p-4 md:hidden"
-              }
-            >
-              <HorizontalScrollRow ariaLabel="Featured live medicines">
-                {highlightedMedicines.map((med) => (
-                  <MedicineLiveCard
-                    key={med.id}
-                    med={med}
-                    lang={lang}
-                    showPtrPtc={showPtrPtc}
-                    onSelect={setSelectedMed}
-                    className="w-[78vw] shrink-0 sm:w-[272px]"
-                  />
-                ))}
-              </HorizontalScrollRow>
+            {/* Desktop Clean List Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200/80 bg-[#f8faff] text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
+                    <th className="px-6 py-3.5">{t.brandName}</th>
+                    <th className="px-4 py-3.5">{t.genericSalt}</th>
+                    <th className="px-4 py-3.5">{t.schedule}</th>
+                    <th className="px-4 py-3.5">{t.availability}</th>
+                    {showPtrPtc && (
+                      <>
+                        <th className="px-4 py-3.5 text-right">{t.ptr}</th>
+                        <th className="px-4 py-3.5 text-right">{t.ptc}</th>
+                      </>
+                    )}
+                    <th className="px-4 py-3.5 text-right">{t.mrp}</th>
+                    <th className="px-6 py-3.5 text-right">WhatsApp</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {highlightedMedicines.slice(0, 8).map((med) => {
+                    const schOpt = getScheduleOption(med.scheduleType);
+                    const waUrl = buildMedicineInquiryUrl(store, med);
+                    return (
+                      <tr
+                        key={med.id}
+                        onClick={() => setSelectedMed(med)}
+                        className="cursor-pointer transition hover:bg-[#f8faff]"
+                      >
+                        <td className="px-6 py-4">
+                          <p className="font-semibold text-[#081d48]">
+                            {med.brandName}
+                          </p>
+                          <p className="text-xs text-[#506080]">
+                            {med.dosageForm} · {med.packSize}
+                            {med.expiryMonth
+                              ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
+                              : ""}
+                          </p>
+                        </td>
+                        <td className="px-4 py-4 text-xs font-medium text-[#081d48]">
+                          {med.genericSalt}
+                        </td>
+                        <td className="px-4 py-4">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#081d48]">
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: schOpt.color }}
+                            />
+                            {med.scheduleType}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4">
+                          <span
+                            className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              med.stockStatus === "in_stock"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : med.stockStatus === "low_stock"
+                                  ? "bg-amber-50 text-amber-800"
+                                  : "bg-rose-50 text-rose-700"
+                            }`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                med.stockStatus === "in_stock"
+                                  ? "bg-emerald-600"
+                                  : med.stockStatus === "low_stock"
+                                    ? "bg-amber-500"
+                                    : "bg-rose-600"
+                              }`}
+                            />
+                            {med.stockStatus === "in_stock"
+                              ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
+                              : med.stockStatus === "low_stock"
+                                ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
+                                : t.outOfStock}
+                          </span>
+                        </td>
+                        {showPtrPtc && (
+                          <>
+                            <td className="tabular-nums px-4 py-4 text-right font-mono text-xs text-[#506080]">
+                              {formatINR(med.ptr)}
+                            </td>
+                            <td className="tabular-nums px-4 py-4 text-right font-mono text-xs font-semibold text-[#081d48]">
+                              {formatINR(med.ptc)}
+                            </td>
+                          </>
+                        )}
+                        <td className="tabular-nums px-4 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
+                          {formatINR(med.mrp)}
+                        </td>
+                        <td className="no-print px-6 py-4 text-right">
+                          {waUrl && (
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              Inquire
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
 
-            {/* Optional Compact Table View on Desktop */}
-            {stockViewMode === "table" && (
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200/80 bg-[#f8faff] text-[11px] font-semibold uppercase tracking-wider text-[#506080]">
-                      <th className="px-6 py-3.5">{t.brandName}</th>
-                      <th className="px-4 py-3.5">{t.genericSalt}</th>
-                      <th className="px-4 py-3.5">{t.schedule}</th>
-                      <th className="px-4 py-3.5">{t.availability}</th>
-                      {showPtrPtc && (
-                        <>
-                          <th className="px-4 py-3.5 text-right">{t.ptr}</th>
-                          <th className="px-4 py-3.5 text-right">{t.ptc}</th>
-                        </>
-                      )}
-                      <th className="px-6 py-3.5 text-right">{t.mrp}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {highlightedMedicines.slice(0, 6).map((med) => {
-                      const schOpt = getScheduleOption(med.scheduleType);
-                      return (
-                        <tr
-                          key={med.id}
-                          onClick={() => setSelectedMed(med)}
-                          className="cursor-pointer transition hover:bg-[#f8faff]"
-                        >
-                          <td className="px-6 py-4">
-                            <p className="font-semibold text-[#081d48]">
-                              {med.brandName}
-                            </p>
-                            <p className="text-xs text-[#506080]">
-                              {med.dosageForm} · {med.packSize}
-                              {med.expiryMonth
-                                ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
-                                : ""}
-                            </p>
-                          </td>
-                          <td className="px-4 py-4 text-xs font-medium text-[#081d48]">
-                            {med.genericSalt}
-                          </td>
-                          <td className="px-4 py-4">
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#081d48]">
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ backgroundColor: schOpt.color }}
-                              />
-                              {med.scheduleType}
-                            </span>
-                          </td>
-                          <td className="px-4 py-4">
+            {/* Mobile Compact List View */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {highlightedMedicines.slice(0, 8).map((med) => {
+                const schOpt = getScheduleOption(med.scheduleType);
+                const waUrl = buildMedicineInquiryUrl(store, med);
+                return (
+                  <div
+                    key={med.id}
+                    onClick={() => setSelectedMed(med)}
+                    className="cursor-pointer space-y-2 p-4 transition active:bg-[#f8faff]"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="text-sm font-bold text-[#081d48]">
+                            {med.brandName}
+                          </p>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-[#f8faff] px-2 py-0.5 text-[10px] font-semibold text-[#081d48]">
                             <span
-                              className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                med.stockStatus === "in_stock"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : med.stockStatus === "low_stock"
-                                    ? "bg-amber-50 text-amber-800"
-                                    : "bg-rose-50 text-rose-700"
-                              }`}
-                            >
-                              <span
-                                className={`h-1.5 w-1.5 rounded-full ${
-                                  med.stockStatus === "in_stock"
-                                    ? "bg-emerald-600"
-                                    : med.stockStatus === "low_stock"
-                                      ? "bg-amber-500"
-                                      : "bg-rose-600"
-                                }`}
-                              />
-                              {med.stockStatus === "in_stock"
-                                ? `${t.inStock} · ${med.stockQty} ${med.stockUnit}`
-                                : med.stockStatus === "low_stock"
-                                  ? `${t.lowStock} · ${med.stockQty} ${med.stockUnit}`
-                                  : t.outOfStock}
-                            </span>
-                          </td>
-                          {showPtrPtc && (
-                            <>
-                              <td className="tabular-nums px-4 py-4 text-right font-mono text-xs text-[#506080]">
-                                {formatINR(med.ptr)}
-                              </td>
-                              <td className="tabular-nums px-4 py-4 text-right font-mono text-xs font-semibold text-[#081d48]">
-                                {formatINR(med.ptc)}
-                              </td>
-                            </>
-                          )}
-                          <td className="tabular-nums px-6 py-4 text-right font-mono text-sm font-bold text-[#081d48]">
-                            {formatINR(med.mrp)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: schOpt.color }}
+                            />
+                            {med.scheduleType}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs font-medium text-[#506080]">
+                          {med.genericSalt}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          {med.manufacturer} · {med.packSize}
+                          {med.expiryMonth
+                            ? ` · Exp ${formatExpiryMonth(med.expiryMonth)}`
+                            : ""}
+                        </p>
+                      </div>
+                      <span className="tabular-nums shrink-0 rounded-lg bg-[#f4f7ff] px-2.5 py-1 font-mono text-sm font-bold text-[#081d48]">
+                        {formatINR(med.mrp)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span
+                        className={`tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          med.stockStatus === "in_stock"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : med.stockStatus === "low_stock"
+                              ? "bg-amber-50 text-amber-800"
+                              : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            med.stockStatus === "in_stock"
+                              ? "bg-emerald-600"
+                              : med.stockStatus === "low_stock"
+                                ? "bg-amber-500"
+                                : "bg-rose-600"
+                          }`}
+                        />
+                        {med.stockStatus === "out_of_stock"
+                          ? t.outOfStock
+                          : `${med.stockQty} ${med.stockUnit}`}
+                      </span>
+
+                      {waUrl && (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="no-print inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 active:bg-emerald-600 active:text-white"
+                        >
+                          <MessageCircle className="h-3 w-3" />
+                          WhatsApp Inquire
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </section>
 
           {/* 7. How to Verify & Collect Medicines (3-Step Horizontal Scroll) */}
@@ -974,7 +1031,11 @@ export function PublicStorefront({
               </div>
             </div>
 
-            <HorizontalScrollRow ariaLabel="Steps to verify and collect medicines">
+            <HorizontalScrollRow
+              ariaLabel="Steps to verify and collect medicines"
+              fadeFrom="surface"
+              className="-mx-4 px-4 sm:mx-0 sm:px-0"
+            >
               {[
                 {
                   step: "01",
@@ -1001,7 +1062,7 @@ export function PublicStorefront({
                 <Link
                   key={s.step}
                   href={s.href}
-                  className="group flex w-[80vw] shrink-0 snap-start flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md sm:w-[300px] lg:flex-1"
+                  className="group flex w-[min(80vw,310px)] shrink-0 snap-start flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/50 hover:shadow-md sm:w-[300px] lg:w-auto lg:flex-1"
                 >
                   <div>
                     <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#eef4ff] font-mono text-xs font-extrabold text-[#104edf] transition group-hover:bg-[#104edf] group-hover:text-white">
@@ -1103,6 +1164,9 @@ export function PublicStorefront({
         showPtrPtc={showPtrPtc}
         lang={lang}
         copiedKey={copiedKey}
+        inquiryUrl={
+          selectedMed ? buildMedicineInquiryUrl(store, selectedMed) : undefined
+        }
         onCopy={copyText}
         onClose={() => setSelectedMed(null)}
       />

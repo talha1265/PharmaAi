@@ -52,3 +52,31 @@ export function buildPortalTargetUrl(baseUrl: string, path = "/"): string {
   const cleanPath = path.startsWith("/") ? path : `/${path}`;
   return cleanPath === "/" ? cleanBase : `${cleanBase}${cleanPath}`;
 }
+
+export function buildWhatsAppNumber(rawPhoneOrWhatsapp?: string | null): string {
+  const digits = String(rawPhoneOrWhatsapp ?? "").replace(/\D+/g, "");
+  if (!digits) return "";
+  if (digits.length === 10) return `91${digits}`;
+  return digits;
+}
+
+export function buildMedicineInquiryUrl(
+  store: {
+    storeName: string;
+    whatsappNumber?: string | null;
+    phone: string;
+  },
+  med: {
+    brandName: string;
+    genericSalt: string;
+    packSize: string;
+    mrp: string | number;
+  }
+): string {
+  const num = buildWhatsAppNumber(store.whatsappNumber?.trim() || store.phone);
+  if (!num) return "";
+  const mrpNum = Number(med.mrp ?? 0);
+  const mrpText = Number.isFinite(mrpNum) ? mrpNum.toFixed(2) : String(med.mrp);
+  const message = `Hello ${store.storeName}, I would like to inquire about counter availability for *${med.brandName}* (${med.genericSalt}, ${med.packSize} · MRP ₹${mrpText}).`;
+  return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+}

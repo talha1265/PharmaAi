@@ -237,6 +237,86 @@ export function PublicStockHealthStrip({
   );
 }
 
+/* ── Standalone 7-Day Weekly Verification Cycle Card (Public Overview) ── */
+export function WeeklyVerificationMeter({
+  weekly,
+}: {
+  weekly: WeeklyComplianceInfo;
+}) {
+  const daysFresh = Math.max(0, Math.min(7, weekly.daysRemaining));
+  const fillColor =
+    weekly.state === "compliant"
+      ? "bg-emerald-500"
+      : weekly.state === "due_soon"
+        ? "bg-amber-500"
+        : "bg-rose-500";
+
+  return (
+    <div className="border-b border-slate-100 bg-white p-4 sm:px-6 sm:py-5">
+      <div className="rounded-xl border border-slate-200/80 bg-[#f8faff] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold text-[#081d48]">
+              7-Day Verification Cycle
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#506080]">
+              UP FSDA Circular 3208 requires weekly stock updates
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold text-[#506080]">
+              Verified {weekly.daysSinceSync}d ago ·{" "}
+              <span
+                className={
+                  weekly.state === "compliant"
+                    ? "text-emerald-700"
+                    : weekly.state === "due_soon"
+                      ? "text-amber-700"
+                      : "text-rose-700"
+                }
+              >
+                {weekly.state === "overdue"
+                  ? "Refresh overdue"
+                  : `${weekly.daysRemaining}d remaining`}
+              </span>
+            </span>
+            <CheckCircle2
+              className={`h-5 w-5 shrink-0 ${
+                weekly.state === "compliant"
+                  ? "text-emerald-600"
+                  : weekly.state === "due_soon"
+                    ? "text-amber-500"
+                    : "text-rose-600"
+              }`}
+            />
+          </div>
+        </div>
+
+        <div
+          className="mt-3 grid grid-cols-7 gap-2"
+          aria-label="7-day freshness meter"
+        >
+          {Array.from({ length: 7 }).map((_, idx) => {
+            const active = idx < daysFresh;
+            return (
+              <div key={idx} className="space-y-1 text-center">
+                <div
+                  className={`h-2.5 rounded-full transition ${
+                    active ? fillColor : "bg-slate-200"
+                  }`}
+                />
+                <span className="font-mono text-[9px] font-medium text-slate-400">
+                  D{idx + 1}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── 2. License Validity Progress Meter & Coverage Pill ── */
 export function LicenseValidityMeter({
   formType,

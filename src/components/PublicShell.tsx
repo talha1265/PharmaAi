@@ -362,7 +362,7 @@ export function PublicShell({
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Scroll to top"
-          className="no-print fixed bottom-24 right-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#081d48] shadow-lg backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-[#104edf] hover:text-[#104edf] md:bottom-6 md:right-6"
+          className="no-print fixed bottom-24 left-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-[#081d48] shadow-lg backdrop-blur-xs transition hover:-translate-y-0.5 hover:border-[#104edf] hover:text-[#104edf] md:bottom-6 md:left-auto md:right-6"
         >
           <ArrowUp className="h-4 w-4" />
         </button>

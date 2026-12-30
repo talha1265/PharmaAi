@@ -12,6 +12,7 @@ import {
   Store as StoreIcon,
   UserCheck,
   X,
+  MessageCircle,
 } from "lucide-react";
 import type {
   DrugLicense,
@@ -64,7 +65,7 @@ export function LicenseCard({
           : "Expired";
 
   return (
-    <article className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200/90 border-t-[3px] border-t-[#104edf] bg-white p-5 transition hover:border-slate-300">
+    <article className="relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200/90 border-t-[3px] border-t-[#104edf] bg-white p-5 transition hover:border-slate-300">
       <CertificateSealWatermark />
       <div className="relative">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -155,8 +156,8 @@ export function LicenseCard({
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs">
-        <span className="min-w-0 flex-1 text-[#506080]">
+      <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <span className="min-w-0 flex-1 leading-relaxed text-[#506080]">
           {t.issuedBy}:{" "}
           <span className="font-medium text-[#081d48]">
             {lic.issuingAuthority}
@@ -167,13 +168,13 @@ export function LicenseCard({
           <button
             type="button"
             onClick={() => onPreview(lic)}
-            className="no-print inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-1.5 text-xs font-semibold text-white transition hover:brightness-95"
+            className="no-print inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95 sm:w-auto sm:py-1.5"
           >
             <Eye className="h-3.5 w-3.5" />
             {t.viewCopy}
           </button>
         ) : (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-500">
+          <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-500">
             <FileText className="h-3 w-3" />
             Scan Pending
           </span>
@@ -199,7 +200,7 @@ export function PharmacistCard({
   const isCopied = copiedKey === `ph-${ph.id}`;
 
   return (
-    <div className="flex flex-col justify-between gap-4 overflow-hidden rounded-xl border border-slate-200/80 border-t-[3px] border-t-[#104edf] bg-white p-4 transition hover:border-slate-300">
+    <div className="flex h-full flex-col justify-between gap-4 overflow-hidden rounded-xl border border-slate-200/80 border-t-[3px] border-t-[#104edf] bg-white p-4 transition hover:border-slate-300">
       <div className="flex items-start gap-4">
         <div className="relative h-24 w-20 shrink-0">
           <div className="h-full w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs">
@@ -360,6 +361,7 @@ export function MedicineDetailModal({
   showPtrPtc,
   lang,
   copiedKey,
+  inquiryUrl,
   onCopy,
   onClose,
 }: {
@@ -367,6 +369,7 @@ export function MedicineDetailModal({
   showPtrPtc: boolean;
   lang: Lang;
   copiedKey: string | null;
+  inquiryUrl?: string;
   onCopy: (key: string, value: string, label: string) => void;
   onClose: () => void;
 }) {
@@ -513,6 +516,22 @@ export function MedicineDetailModal({
         <p className="mt-3 text-xs text-[#506080]">
           {med.scheduleType === "OTC" ? t.otcNote : t.prescriptionNote}
         </p>
+
+        {inquiryUrl && (
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <a
+              href={inquiryUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {lang === "hi"
+                ? "WhatsApp पर स्टॉक पूछताछ करें"
+                : "Inquire Availability on WhatsApp"}
+            </a>
+          </div>
+        )}
       </div>
     </div>
   );

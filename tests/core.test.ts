@@ -24,7 +24,9 @@ import {
 import { checkRateLimit, resetRateLimit } from "../src/lib/rate-limit";
 import { isPdfDocumentUrl } from "../src/components/DocumentPreviewModal";
 import {
+  buildMedicineInquiryUrl,
   buildPortalTargetUrl,
+  buildWhatsAppNumber,
   normalizePortalBaseUrl,
   resolveServerBaseUrl,
 } from "../src/lib/portal-url";
@@ -297,4 +299,26 @@ test("domain-aware QR URL helpers normalize and resolve dynamically", () => {
     buildPortalTargetUrl("https://newdomain.in", "/"),
     "https://newdomain.in"
   );
+});
+
+test("WhatsApp medicine inquiry builder formats Indian numbers and medicine details", () => {
+  assert.equal(buildWhatsAppNumber("98390 44210"), "919839044210");
+  assert.equal(buildWhatsAppNumber("+91 98390 44210"), "919839044210");
+
+  const url = buildMedicineInquiryUrl(
+    {
+      storeName: "Shree Balaji Medicos",
+      whatsappNumber: "9839044210",
+      phone: "+91 98390 44210",
+    },
+    {
+      brandName: "Dolo 650",
+      genericSalt: "Paracetamol 650mg",
+      packSize: "15 Tabs",
+      mrp: "33.76",
+    }
+  );
+  assert.ok(url.startsWith("https://wa.me/919839044210?text="));
+  assert.ok(decodeURIComponent(url).includes("Dolo 650"));
+  assert.ok(decodeURIComponent(url).includes("33.76"));
 });

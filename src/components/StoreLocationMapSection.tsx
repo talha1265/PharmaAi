@@ -13,11 +13,35 @@ import {
   MessageCircle,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
+import { buildWhatsAppNumber } from "@/lib/portal-url";
 import { useToast } from "./ui/ToastProvider";
 
 interface StoreLocationMapSectionProps {
   store: Store;
   mapsUrl: string;
+}
+
+function buildMapEmbedSrc(store: Store): string {
+  const customUrl = store.mapDirectionsUrl?.trim() ?? "";
+
+  // If admin pasted a direct Google Maps Embed URL
+  if (customUrl.includes("/maps/embed")) {
+    return customUrl;
+  }
+
+  // If admin pasted a Google Maps link with @lat,lng coordinates
+  const coordMatch = customUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (coordMatch) {
+    return `https://www.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}&z=16&output=embed`;
+  }
+
+  // Clean street + city + pincode query (more accurate than shop number strings)
+  const cleanStreet = store.addressLine1
+    .replace(/^(shop|store|stall|plot|ground floor|first floor)\s*(no\.?|number)?\s*[#:\-a-z0-9]*,?\s*/i, "")
+    .trim();
+  const streetPart = cleanStreet || store.addressLine1;
+  const query = `${streetPart}, ${store.city}, ${store.district}, ${store.state} ${store.pincode}`;
+  return `https://www.google.com/maps?q=${encodeURIComponent(query)}&z=15&output=embed`;
 }
 
 export function StoreLocationMapSection({
@@ -31,10 +55,7 @@ export function StoreLocationMapSection({
     store.addressLine2 ? `, ${store.addressLine2}` : ""
   }, ${store.city}, ${store.district}, ${store.state} - ${store.pincode}`;
 
-  const mapQuery = `${store.storeName}, ${store.addressLine1}, ${store.city}, ${store.district}, ${store.state} ${store.pincode}`;
-  const embedSrc = `https://maps.google.com/maps?q=${encodeURIComponent(
-    mapQuery
-  )}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  const embedSrc = buildMapEmbedSrc(store);
 
   async function handleCopyAddress() {
     try {
@@ -143,7 +164,7 @@ export function StoreLocationMapSection({
                 <div className="flex items-center gap-2.5">
                   <MessageCircle className="h-4 w-4 shrink-0 text-emerald-600" />
                   <a
-                    href={`https://wa.me/${store.whatsappNumber.replace(/\D+/g, "")}`}
+                    href={`https://wa.me/${buildWhatsAppNumber(store.whatsappNumber)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="font-semibold text-[#081d48] hover:text-emerald-700"
@@ -181,25 +202,59 @@ export function StoreLocationMapSection({
           </div>
         </div>
 
-        {/* Right Interactive Google Map Embed */}
-        <div className="relative min-h-[290px] bg-[#e9eff9] sm:min-h-[340px] lg:col-span-7">
-          <iframe
-            title={`${store.storeName} Location Map`}
-            src={embedSrc}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="h-full min-h-[290px] w-full border-0 sm:min-h-[340px]"
-          />
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="no-print absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-[#081d48] shadow-md backdrop-blur-xs transition hover:border-[#104edf] hover:text-[#104edf]"
-          >
-            <MapPin className="h-3.5 w-3.5 text-[#104edf]" />
-            Open Full Map
-            <ExternalLink className="h-3 w-3" />
-          </a>
+        {/* Right Framed Interactive Map Panel */}
+        <div className="bg-[#f8faff] p-3.5 sm:p-5 lg:col-span-7">
+          <div className="relative h-[300px] w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#e8effa] shadow-inner sm:h-[360px]">
+            {/* Crisp Architectural Street Map Fallback Underlay */}
+            <svg
+              viewBox="0 0 600 360"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            >
+              <rect width="600" height="360" fill="#EDF3FD" />
+              <g stroke="#FFFFFF" strokeWidth="10">
+                <line x1="0" y1="90" x2="600" y2="120" />
+                <line x1="0" y1="220" x2="600" y2="195" />
+                <line x1="140" y1="0" x2="175" y2="360" />
+                <line x1="390" y1="0" x2="355" y2="360" />
+              </g>
+              <g stroke="#DBE7FA" strokeWidth="4">
+                <line x1="0" y1="155" x2="600" y2="155" />
+                <line x1="270" y1="0" x2="270" y2="360" />
+              </g>
+              <circle cx="300" cy="170" r="34" fill="#104EDF" opacity="0.12" />
+              <circle cx="300" cy="170" r="14" fill="#104EDF" />
+              <path d="M297 163h6v4h4v6h-4v4h-6v-4h-4v-6h4z" fill="#FFFFFF" />
+            </svg>
+
+            <iframe
+              title={`${store.storeName} Location Map`}
+              src={embedSrc}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="relative z-[1] h-full w-full border-0"
+            />
+
+            {/* Floating Store Pin Pill */}
+            <div className="no-print pointer-events-none absolute inset-x-3 bottom-3 z-[2] flex flex-wrap items-center justify-between gap-2">
+              <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-[#081d48] shadow-md backdrop-blur-xs">
+                <span className="h-2 w-2 rounded-full bg-[#104edf]" />
+                <span>
+                  {store.city} · PIN {store.pincode}
+                </span>
+              </div>
+
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-[#081d48] px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-md transition hover:bg-[#104edf]"
+              >
+                Open Full Map
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>
