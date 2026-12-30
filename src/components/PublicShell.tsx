@@ -16,7 +16,6 @@ import {
   MapPin,
   Mail,
   MessageCircle,
-  Download,
   CheckCircle2,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
@@ -198,15 +197,6 @@ export function PublicShell({
               <span>{lang === "en" ? "हिंदी" : "EN"}</span>
             </button>
 
-            <Link
-              href="/admin"
-              aria-label={t.adminLogin}
-              className="no-print btn-press inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf]"
-            >
-              <Lock className="h-3.5 w-3.5 text-[#506080]" />
-              <span className="hidden lg:inline">{t.adminLogin}</span>
-            </Link>
-
             <a
               href={`tel:${store.phone.replace(/\s+/g, "")}`}
               aria-label={t.callNow}
@@ -225,7 +215,7 @@ export function PublicShell({
       {/* Refined Editorial Navy Footer */}
       <footer className="border-t-4 border-[#104edf] bg-[#081d48] text-slate-300">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          <div className="grid gap-8 border-b border-white/10 pb-8 lg:grid-cols-12 lg:gap-10">
+          <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Column 1: Brand Identity & Contact (5 cols) */}
             <div className="space-y-4 lg:col-span-5">
               <div className="flex items-start gap-3">
@@ -323,15 +313,6 @@ export function PublicShell({
                     {t.navStock}
                   </Link>
                 </li>
-                <li>
-                  <a
-                    href="/api/public/stock-csv"
-                    className="inline-flex items-center gap-1.5 text-blue-200 transition hover:text-white"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    {t.exportCsv}
-                  </a>
-                </li>
               </ul>
             </div>
 
@@ -360,17 +341,6 @@ export function PublicShell({
                 </Link>
               </div>
             </div>
-          </div>
-
-          {/* Statutory Disclaimer & Bottom Metadata */}
-          <div className="flex flex-col justify-between gap-3 pt-6 text-[11px] leading-relaxed text-slate-400 sm:flex-row sm:items-end">
-            <div className="max-w-3xl space-y-1">
-              <p className="font-bold text-slate-200">{t.disclaimerTitle}</p>
-              <p>{t.disclaimerBody}</p>
-            </div>
-            <p className="shrink-0 font-mono text-[10px] text-slate-400">
-              {store.city} · UP FSDA Verified Portal
-            </p>
           </div>
         </div>
       </footer>

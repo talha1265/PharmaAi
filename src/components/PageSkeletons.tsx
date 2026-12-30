@@ -50,7 +50,6 @@ function PublicSkeletonShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2">
             <Shimmer className="h-9 w-16 rounded-full" />
-            <Shimmer className="h-9 w-9 rounded-full lg:w-28" />
             <Shimmer blue className="h-9 w-9 rounded-full sm:w-24 lg:h-10 lg:w-28" />
           </div>
         </div>

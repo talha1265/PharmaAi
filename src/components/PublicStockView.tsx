@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Download,
   Package,
   RotateCcw,
   Search,
@@ -200,14 +199,6 @@ export function PublicStockView({
                 </div>
               </div>
             </div>
-
-            <a
-              href="/api/public/stock-csv"
-              className="no-print inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white hover:brightness-95"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {t.exportCsv}
-            </a>
           </div>
         </div>
 

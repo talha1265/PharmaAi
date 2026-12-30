@@ -8,7 +8,6 @@ import {
   Mail,
   Clock,
   Search,
-  Download,
   ChevronRight,
   ChevronDown,
   UserCheck,
@@ -670,16 +669,9 @@ export function PublicStorefront({
               </div>
 
               <div className="no-print flex flex-wrap items-center gap-2">
-                <a
-                  href="/api/public/stock-csv"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf]"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#104edf]" />
-                  {t.exportCsv}
-                </a>
                 <Link
                   href="/stock"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-4 text-xs font-semibold text-white hover:brightness-95"
+                  className="btn-press inline-flex h-9 items-center gap-1.5 rounded-full bg-[#104edf] px-4 text-xs font-semibold text-white hover:brightness-95"
                 >
                   View Full Stock ({medicines.length})
                   <ArrowRight className="h-3.5 w-3.5" />
