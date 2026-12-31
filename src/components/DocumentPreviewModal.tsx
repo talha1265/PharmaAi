@@ -43,6 +43,7 @@ interface DocumentPreviewModalProps {
   statusLabel?: string;
   statusTone?: "emerald" | "amber" | "rose";
   notes?: string;
+  allowDownload?: boolean;
   onClose: () => void;
 }
 
@@ -59,6 +60,7 @@ export function DocumentPreviewModal({
   statusLabel,
   statusTone = "emerald",
   notes,
+  allowDownload = false,
   onClose,
 }: DocumentPreviewModalProps) {
   const [zoom, setZoom] = useState(100);
@@ -303,7 +305,7 @@ export function DocumentPreviewModal({
                 <span>{expanded ? "Compact" : "Expand"}</span>
               </button>
 
-              {!isPdf && (
+              {allowDownload && !isPdf && (
                 <button
                   type="button"
                   onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
@@ -318,21 +320,23 @@ export function DocumentPreviewModal({
               <a
                 href={url}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-[#081d48] hover:bg-slate-50"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">New Tab</span>
               </a>
 
-              <a
-                href={url}
-                download
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#104edf] px-3 text-xs font-semibold text-white hover:brightness-95"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download</span>
-              </a>
+              {allowDownload && (
+                <a
+                  href={url}
+                  download
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#104edf] px-3 text-xs font-semibold text-white hover:brightness-95"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -349,7 +353,11 @@ export function DocumentPreviewModal({
           {isPdf ? (
             <div className="mx-auto flex h-full max-w-4xl flex-col gap-3">
               <iframe
-                src={url}
+                src={
+                  allowDownload
+                    ? url
+                    : `${url.split("#")[0]}#toolbar=0&navpanes=0`
+                }
                 title={title}
                 onLoad={() => setLoading(false)}
                 className={`w-full rounded-lg bg-white shadow-2xl ${

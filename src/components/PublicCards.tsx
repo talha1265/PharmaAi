@@ -381,9 +381,9 @@ export function PharmacistCard({
             </a>
           )}
           <a
-            href="https://uppc.in"
+            href="https://uppc.up.gov.in"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="no-print inline-flex items-center gap-1 font-semibold text-[#104edf] hover:underline"
           >
             {t.verifyUppc}

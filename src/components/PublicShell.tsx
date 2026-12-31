@@ -118,7 +118,7 @@ export function PublicShell({
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f8fb] pb-24 text-[#081d48] md:pb-0">
+    <div className="flex min-h-screen flex-col bg-[#f7f8fb] text-[#081d48]">
       {/* Live Route Transition Motion Bar */}
       {isNavigating && (
         <div
@@ -213,7 +213,7 @@ export function PublicShell({
 
       {/* Refined Editorial Navy Footer */}
       <footer className="border-t-4 border-[#104edf] bg-[#081d48] text-slate-300">
-        <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-6xl px-4 pb-40 pt-10 sm:px-6 md:py-12">
           <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Column 1: Brand Identity & Contact (5 cols) */}
             <div className="space-y-4 lg:col-span-5">
@@ -235,7 +235,9 @@ export function PublicShell({
                   </h2>
                   <p className="mt-0.5 text-xs text-slate-400">
                     Prop. {store.proprietorName}
-                    {store.gstin ? ` · GSTIN ${store.gstin}` : ""}
+                    {store.gstin
+                      ? ` · ${store.gstin.includes(":") ? store.gstin : `GSTIN ${store.gstin}`}`
+                      : ""}
                   </p>
                 </div>
               </div>

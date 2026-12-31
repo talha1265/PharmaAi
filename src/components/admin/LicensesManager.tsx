@@ -584,6 +584,7 @@ export function LicensesManager({
         }
         notes={previewLic?.notes ?? undefined}
         url={previewLic?.documentUrl ?? ""}
+        allowDownload
         onClose={() => setPreviewLic(null)}
       />
     </div>

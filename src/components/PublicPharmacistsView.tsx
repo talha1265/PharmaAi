@@ -78,12 +78,12 @@ export function PublicPharmacistsView({
                 {onDutyCount}/{pharmacists.length} {t.onDutyNow}
               </span>
               <a
-                href="https://uppc.in"
+                href="https://uppc.up.gov.in"
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="no-print inline-flex items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white hover:brightness-95"
               >
-                Verify at UPPC.in
+                Verify at UPPC Portal
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
