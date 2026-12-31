@@ -99,6 +99,7 @@ export function StoreSettingsManager({
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwErr, setPwErr] = useState<string | null>(null);
@@ -356,9 +357,15 @@ export function StoreSettingsManager({
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
-    setPwSaving(true);
     setPwMsg(null);
     setPwErr(null);
+
+    if (newPassword !== confirmPassword) {
+      setPwErr("New password and confirmation do not match.");
+      return;
+    }
+
+    setPwSaving(true);
     try {
       const res = await fetch("/api/auth/password", {
         method: "POST",
@@ -370,10 +377,14 @@ export function StoreSettingsManager({
         setPwErr(data.error || "Failed to update password.");
         toast.error(data.error || "Failed to update password.");
       } else {
-        setPwMsg("Admin password updated successfully.");
+        setPwMsg(
+          data.message ||
+            "Admin password updated and other active sessions signed out."
+        );
         toast.success("Admin password updated!");
         setCurrentPassword("");
         setNewPassword("");
+        setConfirmPassword("");
       }
     } catch {
       setPwErr("Network error.");
@@ -1070,6 +1081,10 @@ export function StoreSettingsManager({
           <KeyRound className="h-4 w-4 text-[#104edf]" />
           6. Admin Security &amp; Password
         </h3>
+        <p className="mt-1 text-xs text-[#506080]">
+          Minimum 10 characters with uppercase, lowercase, number, and symbol.
+          Changing password immediately signs out all other devices.
+        </p>
         {pwErr && (
           <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
             {pwErr}
@@ -1080,24 +1095,26 @@ export function StoreSettingsManager({
             {pwMsg}
           </div>
         )}
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <input
             type="password"
             required
+            autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Current Password"
-            className="rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+            className="h-[40px] rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
           />
           <div>
             <input
               type="password"
               required
-              minLength={8}
+              minLength={10}
+              autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New Password (min 8 chars)"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+              placeholder="New Strong Password (10+ chars)"
+              className="h-[40px] w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
             />
             {newPassword && (
               <div className="mt-1.5 flex items-center gap-2">
@@ -1113,10 +1130,20 @@ export function StoreSettingsManager({
               </div>
             )}
           </div>
+          <input
+            type="password"
+            required
+            minLength={10}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Confirm New Password"
+            className="h-[40px] rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#104edf] focus:outline-none"
+          />
           <button
             type="submit"
             disabled={pwSaving}
-            className="h-[38px] rounded-full bg-[#081d48] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#104edf] disabled:opacity-60"
+            className="h-[40px] rounded-full bg-[#081d48] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#104edf] disabled:opacity-60"
           >
             {pwSaving ? "Updating..." : "Update Admin Password"}
           </button>

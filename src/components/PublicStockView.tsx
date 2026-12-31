@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -24,10 +25,15 @@ import { usePortalLang } from "@/lib/use-portal-lang";
 import { buildMedicineInquiryUrl } from "@/lib/portal-url";
 import { PublicShell } from "./PublicShell";
 import { ScheduleDistributionStrip } from "./PublicStorefrontGraphics";
-import { MedicineDetailModal, MedicineLiveCard } from "./PublicCards";
+import { MedicineLiveCard } from "./PublicCards";
 import { HorizontalScrollRow } from "./HorizontalScrollRow";
 import { ScrollChainBox } from "./ScrollChainBox";
 import { useToast } from "./ui/ToastProvider";
+
+const MedicineDetailModal = dynamic(
+  () => import("./PublicCards").then((m) => m.MedicineDetailModal),
+  { ssr: false }
+);
 
 type SortOption = "name" | "mrp_asc" | "mrp_desc" | "qty_desc";
 
@@ -669,18 +675,18 @@ export function PublicStockView({
         </section>
       </main>
 
-      <MedicineDetailModal
-        med={selectedMed}
-        showPtrPtc={showPtrPtc}
-        lang={lang}
-        copiedKey={copiedKey}
-        inquiryUrl={
-          selectedMed ? buildMedicineInquiryUrl(store, selectedMed) : undefined
-        }
-        storePhone={store.phone}
-        onCopy={copyText}
-        onClose={() => setSelectedMed(null)}
-      />
+      {selectedMed && (
+        <MedicineDetailModal
+          med={selectedMed}
+          showPtrPtc={showPtrPtc}
+          lang={lang}
+          copiedKey={copiedKey}
+          inquiryUrl={buildMedicineInquiryUrl(store, selectedMed)}
+          storePhone={store.phone}
+          onCopy={copyText}
+          onClose={() => setSelectedMed(null)}
+        />
+      )}
     </PublicShell>
   );
 }

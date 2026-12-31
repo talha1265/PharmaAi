@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  computeSessionVersion,
   createSessionToken,
   hashPassword,
+  validateAdminPasswordStrength,
   verifyPassword,
   verifySessionToken,
 } from "../src/lib/auth";
@@ -43,19 +45,30 @@ test("password hashing and verification works securely", () => {
 });
 
 test("JWT session token creation and verification", async () => {
+  const sv = computeSessionVersion("sample-hash-value");
   const token = await createSessionToken({
     userId: 1,
-    email: "admin@balajimedicos.in",
+    email: "admin@pharmacy.in",
     name: "Store Admin",
     role: "owner_admin",
+    sv,
   });
   const decoded = await verifySessionToken(token);
   assert.ok(decoded);
   assert.equal(decoded?.userId, 1);
-  assert.equal(decoded?.email, "admin@balajimedicos.in");
+  assert.equal(decoded?.email, "admin@pharmacy.in");
+  assert.equal(decoded?.sv, sv);
 
   const tampered = await verifySessionToken(`${token}x`);
   assert.equal(tampered, null);
+});
+
+test("admin password strength policy enforces strong passwords", () => {
+  assert.equal(validateAdminPasswordStrength("short").valid, false);
+  assert.equal(validateAdminPasswordStrength("alllowercase1!").valid, false);
+  assert.equal(validateAdminPasswordStrength("NoNumbersHere!").valid, false);
+  assert.equal(validateAdminPasswordStrength("NoSpecialChar123").valid, false);
+  assert.equal(validateAdminPasswordStrength("Nizami@2026!Secure").valid, true);
 });
 
 test("stock status derivation and INR/expiry formatting", () => {

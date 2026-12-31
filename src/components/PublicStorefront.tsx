@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   MapPin,
@@ -44,7 +45,6 @@ import {
   buildMedicineInquiryUrl,
   resolveClientBaseUrl,
 } from "@/lib/portal-url";
-import { DocumentPreviewModal } from "./DocumentPreviewModal";
 import { ScheduleDistributionStrip } from "./PublicStorefrontGraphics";
 import { PublicShell } from "./PublicShell";
 import {
@@ -54,8 +54,26 @@ import {
 } from "./PublicCards";
 import { HorizontalScrollRow } from "./HorizontalScrollRow";
 import { ScrollChainBox } from "./ScrollChainBox";
-import { StoreLocationMapSection } from "./StoreLocationMapSection";
+import { LazyMount } from "./LazyMount";
 import { useToast } from "./ui/ToastProvider";
+
+const DocumentPreviewModal = dynamic(
+  () =>
+    import("./DocumentPreviewModal").then((m) => m.DocumentPreviewModal),
+  { ssr: false }
+);
+
+const StoreLocationMapSection = dynamic(
+  () =>
+    import("./StoreLocationMapSection").then((m) => m.StoreLocationMapSection),
+  {
+    loading: () => (
+      <div className="skeleton-shimmer h-[460px] w-full rounded-2xl border border-slate-200/80" />
+    ),
+  }
+);
+
+const HOME_STOCK_LIMIT = 40;
 
 interface PublicStorefrontProps {
   store: Store;
@@ -193,6 +211,11 @@ export function PublicStorefront({
     });
   }, [medicines, scheduleFilter, stockSearch]);
 
+  const visibleMedicines = useMemo(
+    () => highlightedMedicines.slice(0, HOME_STOCK_LIMIT),
+    [highlightedMedicines]
+  );
+
   const previewMeta = useMemo(() => {
     if (!previewDoc) return null;
     const validity = getLicenseValidityState(
@@ -255,6 +278,8 @@ export function PublicStorefront({
           key={store.heroImageUrl?.trim() || "default-hero"}
           src={store.heroImageUrl?.trim() || "/images/pharmacy-storefront.svg"}
           alt={`${store.storeName} storefront`}
+          fetchPriority="high"
+          decoding="async"
           onError={(e) => {
             const img = e.currentTarget;
             if (!img.dataset.fallbackApplied) {
@@ -285,14 +310,16 @@ export function PublicStorefront({
           className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#104edf22_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
         />
         <div className="relative mx-auto max-w-4xl">
-          <p className="animate-enter text-xs font-extrabold uppercase tracking-[0.16em] text-[#104edf]">
-            {store.storeType === "hospital"
-              ? t.hospitalStoreBadge
-              : t.retailStoreBadge}{" "}
-            · {store.fsdaCircularRef}
-          </p>
+          <div className="animate-enter inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-[#eef4ff] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#104edf]">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>
+              {store.storeType === "hospital"
+                ? t.hospitalStoreBadge
+                : t.retailStoreBadge}
+            </span>
+          </div>
 
-          <h1 className="animate-enter-1 mt-3 text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-[#081d48] sm:text-6xl lg:text-[68px]">
+          <h1 className="animate-enter-1 mt-4 text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-[#081d48] sm:text-6xl lg:text-[64px]">
             <span>
               {store.heroTitle?.trim() ? store.heroTitle.trim() : t.heroLine1}
             </span>
@@ -302,31 +329,29 @@ export function PublicStorefront({
                 : t.heroLine2}
               <span
                 aria-hidden="true"
-                className="mx-auto mt-1 block h-1 w-2/3 rounded-full bg-gradient-to-r from-[#104edf]/25 via-[#104edf] to-[#104edf]/25"
+                className="mx-auto mt-1.5 block h-1 w-2/3 rounded-full bg-gradient-to-r from-[#104edf]/25 via-[#104edf] to-[#104edf]/25"
               />
             </em>
           </h1>
 
-          <p className="animate-enter-2 mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#506080] sm:text-base">
-            <strong className="font-semibold text-[#081d48]">
+          <p className="animate-enter-2 mx-auto mt-4 max-w-xl text-sm font-medium text-[#506080] sm:text-base">
+            <strong className="font-bold text-[#081d48]">
               {lang === "hi" && store.storeNameHi
                 ? store.storeNameHi
                 : store.storeName}
-            </strong>{" "}
-            — {store.addressLine1}
-            {store.addressLine2 ? `, ${store.addressLine2}` : ""}, {store.city},{" "}
-            {store.district} ({store.pincode})
+            </strong>
+            <span className="mx-2 text-slate-300">·</span>
+            <span>
+              {lang === "hi"
+                ? "यूपी एफएसडीए सत्यापित फार्मेसी"
+                : "UP FSDA Verified Counter"}
+            </span>
           </p>
-          {store.aboutText && store.aboutText.trim() && (
-            <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#506080] sm:text-sm">
-              {store.aboutText.trim()}
-            </p>
-          )}
 
           {/* Direct Stock Search Bar -> /stock?q=... */}
           <form
             onSubmit={handleHeroSearchSubmit}
-            className="no-print animate-enter-3 mx-auto mt-7 flex max-w-xl items-center gap-2 rounded-full border border-slate-200 bg-[#f8faff] p-1.5 shadow-xs transition focus-within:border-[#104edf] focus-within:bg-white focus-within:shadow-sm"
+            className="no-print animate-enter-3 mx-auto mt-6 flex max-w-xl items-center gap-2 rounded-full border border-slate-200/90 bg-[#f8faff] p-1.5 shadow-xs transition focus-within:border-[#104edf] focus-within:bg-white focus-within:shadow-sm"
           >
             <Search className="ml-3 h-4 w-4 shrink-0 text-slate-400" />
             <input
@@ -349,10 +374,10 @@ export function PublicStorefront({
           </form>
 
           {/* Rounded Pill Hero CTAs */}
-          <div className="no-print animate-enter-4 mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="no-print animate-enter-4 mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
             <Link
               href="/stock"
-              className="btn-press inline-flex items-center gap-2 rounded-full bg-[#104edf] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:shadow-md hover:brightness-95"
+              className="btn-press inline-flex items-center gap-2 rounded-full bg-[#104edf] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:shadow-md hover:brightness-95 sm:py-3"
             >
               <Package className="h-4 w-4" />
               {t.medicineStockBtn} ({medicines.length})
@@ -360,7 +385,7 @@ export function PublicStorefront({
 
             <Link
               href="/licenses"
-              className="btn-press inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#104edf] bg-white px-6 py-3 text-sm font-semibold text-[#104edf] hover:bg-blue-50/60 hover:shadow-xs"
+              className="btn-press inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#104edf] bg-white px-6 py-2.5 text-sm font-semibold text-[#104edf] hover:bg-blue-50/60 hover:shadow-xs sm:py-3"
             >
               <ShieldCheck className="h-4 w-4" />
               {t.drugLicenceBtn}
@@ -370,25 +395,25 @@ export function PublicStorefront({
               href={mapsUrl}
               target="_blank"
               rel="noreferrer"
-              className="btn-press inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf]"
+              className="btn-press inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#081d48] hover:border-[#104edf] hover:text-[#104edf] sm:py-3"
             >
               <MapPin className="h-4 w-4" />
               {t.directions}
             </a>
           </div>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-[#506080]">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-[#506080]">
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
               Form 20 / 21 Verified
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <UserCheck className="h-4 w-4 text-[#104edf]" />
+              <UserCheck className="h-3.5 w-3.5 text-[#104edf]" />
               UPPC Registered Pharmacist
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              Zero E-Commerce · In-Store Only
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              In-Store Counter
             </span>
           </div>
         </div>
@@ -441,7 +466,9 @@ export function PublicStorefront({
                   </dd>
                   <dd className="mt-0.5 text-[11px] font-medium text-[#506080]">
                     {store.constitution}
-                    {store.gstin ? ` · GSTIN ${store.gstin}` : ""}
+                    {store.gstin
+                      ? ` · ${store.gstin.includes(":") ? store.gstin : `GSTIN ${store.gstin}`}`
+                      : ""}
                   </dd>
                 </div>
               </div>
@@ -631,7 +658,11 @@ export function PublicStorefront({
               {pharmacists.map((ph) => (
                 <div
                   key={ph.id}
-                  className="w-[min(84vw,340px)] shrink-0 snap-start sm:w-[360px] lg:w-[calc(50%-8px)]"
+                  className={
+                    pharmacists.length === 1
+                      ? "w-full max-w-2xl shrink-0 snap-start"
+                      : "w-[min(86vw,350px)] shrink-0 snap-start sm:w-[390px] lg:w-[calc(50%-8px)]"
+                  }
                 >
                   <PharmacistCard
                     ph={ph}
@@ -717,9 +748,11 @@ export function PublicStorefront({
                 <span className="tabular-nums rounded-full border border-slate-200/80 bg-[#f8faff] px-3 py-1 font-semibold">
                   Showing{" "}
                   <strong className="text-[#081d48]">
-                    {highlightedMedicines.length}
-                  </strong>{" "}
-                  of {medicines.length}
+                    {visibleMedicines.length}
+                  </strong>
+                  {highlightedMedicines.length > HOME_STOCK_LIMIT
+                    ? ` of ${highlightedMedicines.length} matches`
+                    : ` of ${medicines.length}`}
                 </span>
                 {(stockSearch || scheduleFilter !== "all") && (
                   <button
@@ -761,7 +794,7 @@ export function PublicStorefront({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {highlightedMedicines.length === 0 ? (
+                    {visibleMedicines.length === 0 ? (
                       <tr>
                         <td
                           colSpan={showPtrPtc ? 7 : 5}
@@ -784,7 +817,7 @@ export function PublicStorefront({
                         </td>
                       </tr>
                     ) : (
-                      highlightedMedicines.map((med) => {
+                      visibleMedicines.map((med) => {
                         const schOpt = getScheduleOption(med.scheduleType);
                         return (
                           <tr
@@ -874,7 +907,7 @@ export function PublicStorefront({
                 setListScrollState({ atEnd, hasOverflow })
               }
             >
-              {highlightedMedicines.length === 0 ? (
+              {visibleMedicines.length === 0 ? (
                 <div className="p-8 text-center">
                   <p className="text-xs font-medium text-[#506080]">
                     No medicines match{" "}
@@ -892,7 +925,7 @@ export function PublicStorefront({
                   </button>
                 </div>
               ) : (
-                highlightedMedicines.map((med) => {
+                visibleMedicines.map((med) => {
                   const schOpt = getScheduleOption(med.scheduleType);
                   return (
                     <div
@@ -1089,43 +1122,51 @@ export function PublicStorefront({
             </div>
           </section>
 
-          {/* 9. Bottom Store Location & Interactive Map (Right Before Footer) */}
-          <StoreLocationMapSection store={store} mapsUrl={mapsUrl} />
+          {/* 9. Bottom Store Location & Interactive Map (Lazy-loaded near viewport) */}
+          <LazyMount
+            minHeight={460}
+            fallback={
+              <div
+                id="location-map"
+                className="skeleton-shimmer h-[460px] w-full rounded-2xl border border-slate-200/80"
+              />
+            }
+          >
+            <StoreLocationMapSection store={store} mapsUrl={mapsUrl} />
+          </LazyMount>
         </div>
       </main>
 
-      <MedicineDetailModal
-        med={selectedMed}
-        showPtrPtc={showPtrPtc}
-        lang={lang}
-        copiedKey={copiedKey}
-        inquiryUrl={
-          selectedMed ? buildMedicineInquiryUrl(store, selectedMed) : undefined
-        }
-        storePhone={store.phone}
-        onCopy={copyText}
-        onClose={() => setSelectedMed(null)}
-      />
+      {selectedMed && (
+        <MedicineDetailModal
+          med={selectedMed}
+          showPtrPtc={showPtrPtc}
+          lang={lang}
+          copiedKey={copiedKey}
+          inquiryUrl={buildMedicineInquiryUrl(store, selectedMed)}
+          storePhone={store.phone}
+          onCopy={copyText}
+          onClose={() => setSelectedMed(null)}
+        />
+      )}
 
-      <DocumentPreviewModal
-        open={Boolean(previewDoc)}
-        title={previewDoc?.formTitle ?? "Drug License"}
-        subtitle={previewDoc?.formType}
-        licenseNumber={previewDoc?.licenseNumber}
-        holderName={previewDoc?.holderName}
-        issuingAuthority={previewDoc?.issuingAuthority}
-        issueDate={
-          previewDoc ? formatIndianDate(previewDoc.issueDate) : undefined
-        }
-        expiryDate={
-          previewDoc ? formatIndianDate(previewDoc.expiryDate) : undefined
-        }
-        statusLabel={previewMeta?.statusLabel}
-        statusTone={previewMeta?.statusTone}
-        notes={previewDoc?.notes ?? undefined}
-        url={previewDoc?.documentUrl ?? ""}
-        onClose={() => setPreviewDoc(null)}
-      />
+      {previewDoc && (
+        <DocumentPreviewModal
+          open
+          title={previewDoc.formTitle}
+          subtitle={previewDoc.formType}
+          licenseNumber={previewDoc.licenseNumber}
+          holderName={previewDoc.holderName}
+          issuingAuthority={previewDoc.issuingAuthority}
+          issueDate={formatIndianDate(previewDoc.issueDate)}
+          expiryDate={formatIndianDate(previewDoc.expiryDate)}
+          statusLabel={previewMeta?.statusLabel}
+          statusTone={previewMeta?.statusTone}
+          notes={previewDoc.notes ?? undefined}
+          url={previewDoc.documentUrl ?? ""}
+          onClose={() => setPreviewDoc(null)}
+        />
+      )}
     </PublicShell>
   );
 }

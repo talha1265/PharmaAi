@@ -12,15 +12,18 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lockedSeconds, setLockedSeconds] = useState<number | null>(null);
   const [health, setHealth] = useState<{
     configured: boolean;
     connected: boolean;
@@ -35,19 +38,31 @@ export default function AdminLoginPage() {
       .catch(() => setHealth(null));
   }, []);
 
+  useEffect(() => {
+    if (!lockedSeconds || lockedSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setLockedSeconds((s) => (s && s > 1 ? s - 1 : null));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockedSeconds]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (lockedSeconds && lockedSeconds > 0) return;
     setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, rememberMe }),
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "Invalid credentials.");
+        if (res.status === 429 && typeof data.retryAfterSeconds === "number") {
+          setLockedSeconds(data.retryAfterSeconds);
+        }
       } else {
         router.push("/admin");
         router.refresh();
@@ -78,6 +93,9 @@ export default function AdminLoginPage() {
     }
   }
 
+  const lockedMinutes = lockedSeconds ? Math.floor(lockedSeconds / 60) : 0;
+  const lockedRemSec = lockedSeconds ? lockedSeconds % 60 : 0;
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#f7f8fb] px-4 py-12 text-[#081d48]">
       <div className="w-full max-w-sm space-y-6">
@@ -98,8 +116,9 @@ export default function AdminLoginPage() {
               />
             </svg>
           </div>
-          <p className="font-mono text-xs font-bold text-[#104edf]">
-            FSDA/OC/2026-27/3208
+          <p className="inline-flex items-center gap-1 rounded-full bg-[#eef4ff] px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#104edf]">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Protected Store Admin
           </p>
           <h1 className="text-xl font-extrabold tracking-tight text-[#081d48]">
             Pharmacy Admin Sign In
@@ -143,9 +162,20 @@ export default function AdminLoginPage() {
             )}
 
           {error && (
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+            <div
+              role="alert"
+              className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+            >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+              <div>
+                <p className="font-medium">{error}</p>
+                {lockedSeconds && lockedSeconds > 0 && (
+                  <p className="mt-1 font-mono text-[11px] font-semibold">
+                    Retry in {lockedMinutes}:
+                    {String(lockedRemSec).padStart(2, "0")}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
@@ -162,7 +192,7 @@ export default function AdminLoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@balajimedicos.in"
+                  placeholder="Enter admin email"
                   className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-[#081d48] focus:border-[#104edf] focus:outline-none"
                 />
               </div>
@@ -198,21 +228,35 @@ export default function AdminLoginPage() {
               </div>
             </div>
 
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#506080] select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-[#104edf] focus:ring-[#104edf]"
+              />
+              <span>Keep me signed in for 7 days on this trusted device</span>
+            </label>
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || Boolean(lockedSeconds && lockedSeconds > 0)}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#104edf] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-60"
             >
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Signing in...
+                  Verifying...
                 </>
               ) : (
                 "Sign In"
               )}
             </button>
           </form>
+
+          <p className="mt-4 border-t border-slate-100 pt-3 text-center text-[11px] text-slate-400">
+            Brute-force lockout &amp; HttpOnly session encryption active
+          </p>
         </div>
 
         <div className="text-center">

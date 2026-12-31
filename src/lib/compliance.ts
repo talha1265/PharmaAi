@@ -373,6 +373,12 @@ export const LICENSE_FORM_DETAILS: Record<
     coversLabel: "Nutraceutical / FSSAI",
     shortLabel: "Nutraceuticals",
   },
+  "UPPC Green Card": {
+    title:
+      "Uttar Pradesh Pharmacy Council Registration & Renewal Green Card (Pharmacist In-Charge)",
+    coversLabel: "Registered Pharmacist Supervision",
+    shortLabel: "UPPC Reg",
+  },
 };
 
 export function normalizeScheduleType(raw: string | null | undefined): string {

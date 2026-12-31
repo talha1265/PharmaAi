@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   LayoutDashboard,
   Package,
@@ -35,11 +36,6 @@ import {
   getWeeklyComplianceInfo,
 } from "@/lib/compliance";
 import { useToast } from "@/components/ui/ToastProvider";
-import { MedicinesManager } from "./MedicinesManager";
-import { LicensesManager } from "./LicensesManager";
-import { PharmacistsManager } from "./PharmacistsManager";
-import { StoreSettingsManager } from "./StoreSettingsManager";
-import { QrStandeeStudio } from "./QrStandeeStudio";
 import {
   ComplianceRadialGauge,
   ScheduleLicenseBarChart,
@@ -47,6 +43,36 @@ import {
 } from "./AdminCharts";
 import { AuditTimelineList } from "@/components/PublicCards";
 import { StoreBrandLogo } from "@/components/StoreBrandLogo";
+
+function AdminTabSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="skeleton-shimmer h-20 w-full rounded-2xl border border-slate-200/80" />
+      <div className="skeleton-shimmer h-72 w-full rounded-2xl border border-slate-200/80" />
+    </div>
+  );
+}
+
+const MedicinesManager = dynamic(
+  () => import("./MedicinesManager").then((m) => m.MedicinesManager),
+  { ssr: false, loading: () => <AdminTabSkeleton /> }
+);
+const LicensesManager = dynamic(
+  () => import("./LicensesManager").then((m) => m.LicensesManager),
+  { ssr: false, loading: () => <AdminTabSkeleton /> }
+);
+const PharmacistsManager = dynamic(
+  () => import("./PharmacistsManager").then((m) => m.PharmacistsManager),
+  { ssr: false, loading: () => <AdminTabSkeleton /> }
+);
+const StoreSettingsManager = dynamic(
+  () => import("./StoreSettingsManager").then((m) => m.StoreSettingsManager),
+  { ssr: false, loading: () => <AdminTabSkeleton /> }
+);
+const QrStandeeStudio = dynamic(
+  () => import("./QrStandeeStudio").then((m) => m.QrStandeeStudio),
+  { ssr: false, loading: () => <AdminTabSkeleton /> }
+);
 
 export type AdminTabId =
   | "overview"

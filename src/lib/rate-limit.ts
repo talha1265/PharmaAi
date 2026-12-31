@@ -4,6 +4,7 @@ interface Bucket {
 }
 
 const buckets = new Map<string, Bucket>();
+const MAX_BUCKETS = 2000;
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -11,8 +12,27 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+function pruneExpiredBuckets(now: number) {
+  if (buckets.size < MAX_BUCKETS) return;
+  for (const [k, v] of buckets.entries()) {
+    if (v.resetAt <= now) {
+      buckets.delete(k);
+    }
+  }
+  // Evict oldest keys if map still exceeds cap under heavy traffic
+  if (buckets.size >= MAX_BUCKETS) {
+    const excess = buckets.size - Math.floor(MAX_BUCKETS * 0.75);
+    let removed = 0;
+    for (const k of buckets.keys()) {
+      buckets.delete(k);
+      removed += 1;
+      if (removed >= excess) break;
+    }
+  }
+}
+
 /**
- * In-memory sliding-window rate limiter for auth endpoints.
+ * In-memory sliding-window rate limiter with bounded bucket cleanup.
  */
 export function checkRateLimit(
   key: string,
@@ -20,6 +40,8 @@ export function checkRateLimit(
   windowMs = 15 * 60 * 1000
 ): RateLimitResult {
   const now = Date.now();
+  pruneExpiredBuckets(now);
+
   const existing = buckets.get(key);
 
   if (!existing || existing.resetAt <= now) {

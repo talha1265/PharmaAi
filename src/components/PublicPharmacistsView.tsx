@@ -95,7 +95,13 @@ export function PublicPharmacistsView({
             No registered pharmacist records are currently published.
           </div>
         ) : (
-          <div className="animate-enter-1 grid gap-6 md:grid-cols-2">
+          <div
+            className={
+              pharmacists.length === 1
+                ? "animate-enter-1 max-w-2xl"
+                : "animate-enter-1 grid gap-6 md:grid-cols-2"
+            }
+          >
             {pharmacists.map((ph) => (
               <PharmacistCard
                 key={ph.id}

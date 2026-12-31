@@ -29,7 +29,8 @@ interface StoreLocationMapSectionProps {
 }
 
 const DEFAULT_LUCKNOW_COORDS = { lat: 26.8516, lng: 80.9459 };
-const DEFAULT_INDIA_COORDS = { lat: 26.8467, lng: 80.9462 };
+const DEFAULT_KANPUR_COORDS = { lat: 26.4631, lng: 80.3319 };
+const DEFAULT_INDIA_COORDS = { lat: 26.4631, lng: 80.3319 };
 const TILE_OFFSETS_X = [-2, -1, 0, 1, 2];
 const TILE_OFFSETS_Y = [-1, 0, 1];
 
@@ -59,6 +60,9 @@ export function StoreLocationMapSection({
   const initialCoords = useMemo(() => {
     const parsed = extractCoordsFromMapUrl(store.mapDirectionsUrl);
     if (parsed) return parsed;
+    if (store.city.toLowerCase().includes("kanpur")) {
+      return DEFAULT_KANPUR_COORDS;
+    }
     if (store.city.toLowerCase().includes("lucknow")) {
       return DEFAULT_LUCKNOW_COORDS;
     }

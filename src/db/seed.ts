@@ -38,7 +38,8 @@ export async function ensureSeeded(): Promise<{
   const existingStores = await db.select().from(stores).limit(1);
   const adminEmail = process.env.ADMIN_EMAIL || "admin@balajimedicos.in";
   const adminPassword = process.env.ADMIN_PASSWORD || "ChangeMe@2026!";
-  const adminName = process.env.ADMIN_NAME || "Rajesh Kumar Agarwal (Owner)";
+  const adminName =
+    process.env.ADMIN_NAME || "Mohd Faizan (Proprietor & Pharmacist)";
 
   const [{ value: adminCount }] = await db
     .select({ value: count() })

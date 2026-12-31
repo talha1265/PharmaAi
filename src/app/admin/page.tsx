@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/auth";
+import { getVerifiedAdminSession } from "@/lib/auth";
 import { getPublicPortalData } from "@/lib/store-data";
 import { SetupScreen } from "@/components/SetupScreen";
 import { AdminDashboard, type AdminTabId } from "@/components/admin/AdminDashboard";
@@ -21,7 +21,7 @@ export default async function AdminPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const session = await getAdminSession();
+  const session = await getVerifiedAdminSession();
   if (!session) {
     redirect("/admin/login");
   }

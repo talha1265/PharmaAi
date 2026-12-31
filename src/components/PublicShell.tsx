@@ -16,7 +16,6 @@ import {
   MapPin,
   Mail,
   MessageCircle,
-  CheckCircle2,
 } from "lucide-react";
 import type { Store } from "@/db/schema";
 import { dict, type Lang } from "@/lib/i18n";
@@ -214,7 +213,7 @@ export function PublicShell({
 
       {/* Refined Editorial Navy Footer */}
       <footer className="border-t-4 border-[#104edf] bg-[#081d48] text-slate-300">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+        <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:py-12">
           <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
             {/* Column 1: Brand Identity & Contact (5 cols) */}
             <div className="space-y-4 lg:col-span-5">
@@ -316,25 +315,21 @@ export function PublicShell({
               </ul>
             </div>
 
-            {/* Column 3: Jurisdiction & Counter Notice (4 cols) */}
+            {/* Column 3: Jurisdiction & Admin Access (4 cols) */}
             <div className="space-y-3.5 lg:col-span-4">
               <p className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
                 {lang === "hi" ? "नियामक प्राधिकरण" : "Regulatory Compliance"}
               </p>
               <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-xs leading-relaxed">
                 <p className="font-semibold text-white">{store.fsdaDivision}</p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>In-Store Counter Dispensing Only · Zero E-Commerce</span>
-                </div>
               </div>
-              <div className="no-print flex items-center justify-between gap-2 pt-0.5 text-[11px]">
+              <div className="no-print flex flex-col items-start gap-2.5 pt-0.5 text-[11px] sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-slate-400">
                   Store staff &amp; compliance updates
                 </span>
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 font-semibold text-white transition hover:bg-[#104edf] hover:border-[#104edf]"
+                  className="btn-press inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 font-semibold text-white transition hover:border-[#104edf] hover:bg-[#104edf]"
                 >
                   <Lock className="h-3 w-3" />
                   {t.adminLogin}

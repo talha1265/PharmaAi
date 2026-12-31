@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   FileCheck2,
@@ -25,9 +26,24 @@ import {
 } from "@/lib/portal-url";
 import { PublicShell } from "./PublicShell";
 import { LicenseCard } from "./PublicCards";
-import { DocumentPreviewModal } from "./DocumentPreviewModal";
-import { QrCodeDisplay } from "./QrCodeDisplay";
+import { LazyMount } from "./LazyMount";
 import { useToast } from "./ui/ToastProvider";
+
+const DocumentPreviewModal = dynamic(
+  () =>
+    import("./DocumentPreviewModal").then((m) => m.DocumentPreviewModal),
+  { ssr: false }
+);
+
+const QrCodeDisplay = dynamic(
+  () => import("./QrCodeDisplay").then((m) => m.QrCodeDisplay),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="skeleton-shimmer h-[150px] w-[150px] rounded-xl border border-slate-200" />
+    ),
+  }
+);
 
 interface PublicLicensesViewProps {
   store: Store;
@@ -202,30 +218,35 @@ export function PublicLicensesView({
           </div>
 
           <div className="shrink-0 rounded-2xl border border-slate-200 bg-[#f8faff] p-4">
-            <QrCodeDisplay url={verifyUrl} size={150} />
+            <LazyMount
+              minHeight={150}
+              fallback={
+                <div className="skeleton-shimmer h-[150px] w-[150px] rounded-xl border border-slate-200" />
+              }
+            >
+              <QrCodeDisplay url={verifyUrl} size={150} />
+            </LazyMount>
           </div>
         </section>
       </main>
 
-      <DocumentPreviewModal
-        open={Boolean(previewDoc)}
-        title={previewDoc?.formTitle ?? "Drug License"}
-        subtitle={previewDoc?.formType}
-        licenseNumber={previewDoc?.licenseNumber}
-        holderName={previewDoc?.holderName}
-        issuingAuthority={previewDoc?.issuingAuthority}
-        issueDate={
-          previewDoc ? formatIndianDate(previewDoc.issueDate) : undefined
-        }
-        expiryDate={
-          previewDoc ? formatIndianDate(previewDoc.expiryDate) : undefined
-        }
-        statusLabel={previewMeta?.statusLabel}
-        statusTone={previewMeta?.statusTone}
-        notes={previewDoc?.notes ?? undefined}
-        url={previewDoc?.documentUrl ?? ""}
-        onClose={() => setPreviewDoc(null)}
-      />
+      {previewDoc && (
+        <DocumentPreviewModal
+          open
+          title={previewDoc.formTitle}
+          subtitle={previewDoc.formType}
+          licenseNumber={previewDoc.licenseNumber}
+          holderName={previewDoc.holderName}
+          issuingAuthority={previewDoc.issuingAuthority}
+          issueDate={formatIndianDate(previewDoc.issueDate)}
+          expiryDate={formatIndianDate(previewDoc.expiryDate)}
+          statusLabel={previewMeta?.statusLabel}
+          statusTone={previewMeta?.statusTone}
+          notes={previewDoc.notes ?? undefined}
+          url={previewDoc.documentUrl ?? ""}
+          onClose={() => setPreviewDoc(null)}
+        />
+      )}
     </PublicShell>
   );
 }

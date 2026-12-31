@@ -26,6 +26,7 @@ export function StoreBrandLogo({
         key={trimmed}
         src={trimmed}
         alt={`${storeName} logo`}
+        decoding="async"
         onError={() => setFailedUrl(trimmed)}
         className={`${sizeClass} shrink-0 rounded-xl border border-slate-200/80 bg-white object-contain p-0.5 shadow-2xs`}
       />

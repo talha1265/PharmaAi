@@ -36,6 +36,32 @@ import {
   LicenseValidityMeter,
 } from "./PublicStorefrontGraphics";
 
+/* ── Form-specific Statutory Theme Accent ── */
+function getLicenseTheme(formType: string) {
+  if (formType === "FSSAI License") {
+    return {
+      topBorder: "border-t-[#0d9488]",
+      badge: "border border-teal-200/80 bg-teal-50 text-teal-800",
+      subTag: "FSS Act, 2006",
+      button: "bg-[#0d9488] hover:bg-[#0f766e]",
+    };
+  }
+  if (formType === "UPPC Green Card") {
+    return {
+      topBorder: "border-t-[#15803d]",
+      badge: "border border-emerald-200/80 bg-emerald-50 text-emerald-800",
+      subTag: "UP Pharmacy Council",
+      button: "bg-[#15803d] hover:bg-[#166534]",
+    };
+  }
+  return {
+    topBorder: "border-t-[#104edf]",
+    badge: "border border-blue-200/80 bg-[#eef4ff] text-[#104edf]",
+    subTag: "UP FSDA · Rule 61",
+    button: "bg-[#104edf] hover:bg-[#0c3eb8]",
+  };
+}
+
 /* ── Shared Drug License Card ── */
 export function LicenseCard({
   lic,
@@ -51,6 +77,7 @@ export function LicenseCard({
   onPreview: (lic: DrugLicense) => void;
 }) {
   const t = dict[lang];
+  const theme = getLicenseTheme(lic.formType);
   const validity = getLicenseValidityState(lic.expiryDate, lic.status);
   const daysLeft = getDaysUntilDate(lic.expiryDate);
   const isCopied = copiedKey === `lic-${lic.id}`;
@@ -66,16 +93,27 @@ export function LicenseCard({
           : "Expired";
 
   return (
-    <article className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] border-t-[#104edf] bg-white p-5 shadow-[0_4px_14px_rgba(8,29,72,0.05)] transition hover:border-slate-300 hover:shadow-md">
+    <article
+      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] ${theme.topBorder} bg-white p-5 shadow-[0_4px_16px_rgba(8,29,72,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_10px_28px_rgba(8,29,72,0.09)]`}
+    >
       <CertificateSealWatermark />
-      <div className="relative">
+
+      <div className="relative flex flex-1 flex-col">
+        {/* Top Statutory Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center rounded-full bg-[#eef4ff] px-3 py-1 font-mono text-xs font-bold uppercase text-[#104edf]">
-            {lic.formType}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={`inline-flex items-center rounded-full px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wide ${theme.badge}`}
+            >
+              {lic.formType}
+            </span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {theme.subTag}
+            </span>
+          </div>
 
           <span
-            className={`tabular-nums inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+            className={`tabular-nums inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
               validity === "active"
                 ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                 : validity === "expired"
@@ -96,71 +134,99 @@ export function LicenseCard({
           </span>
         </div>
 
-        <h3 className="mt-3 text-sm font-bold leading-snug text-[#081d48]">
+        {/* Form Title & Licensee */}
+        <h3
+          title={lic.formTitle}
+          className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug text-[#081d48]"
+        >
           {lic.formTitle}
         </h3>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200/70 bg-[#f8faff] p-3.5 text-xs sm:grid-cols-3">
-          <div className="col-span-2 sm:col-span-1">
-            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              {t.licenseNumber}
-            </dt>
-            <dd className="mt-1 flex items-center gap-1.5">
-              <span className="break-all font-mono font-bold text-[#081d48]">
+        {lic.holderName && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#506080]">
+            <UserCheck className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <span className="truncate" title={lic.holderName}>
+              {lic.holderName}
+            </span>
+          </p>
+        )}
+
+        {/* Structured 2-Row Credential Panel */}
+        <div className="mt-3.5 overflow-hidden rounded-xl border border-slate-200/80 bg-[#f8faff]">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {t.licenseNumber}
+              </div>
+              <div className="mt-0.5 truncate font-mono text-[13px] font-extrabold tracking-wide text-[#081d48] sm:text-sm">
                 {lic.licenseNumber}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  onCopy(
-                    `lic-${lic.id}`,
-                    lic.licenseNumber,
-                    `${lic.formType} license number`
-                  )
-                }
-                className="no-print shrink-0 rounded p-1 text-slate-400 hover:bg-white hover:text-[#104edf]"
-                title={t.copy}
-              >
-                {isCopied ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )}
-              </button>
-            </dd>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onCopy(
+                  `lic-${lic.id}`,
+                  lic.licenseNumber,
+                  `${lic.formType} number`
+                )
+              }
+              className="no-print inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#506080] shadow-2xs transition hover:border-[#104edf]/40 hover:text-[#104edf]"
+              title={t.copy}
+            >
+              {isCopied ? (
+                <>
+                  <Check className="h-3 w-3 text-emerald-600" />
+                  <span className="text-emerald-700">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" />
+                  <span>{t.copy}</span>
+                </>
+              )}
+            </button>
           </div>
 
-          <div>
-            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              {t.issueDate}
-            </dt>
-            <dd className="mt-1 font-semibold text-[#081d48]">
-              {formatIndianDate(lic.issueDate)}
-            </dd>
-          </div>
+          <dl className="grid grid-cols-2 divide-x divide-slate-200/70 border-t border-slate-200/70 bg-white/60 text-xs">
+            <div className="px-3.5 py-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {t.issueDate}
+              </dt>
+              <dd className="tabular-nums mt-0.5 font-semibold text-[#081d48]">
+                {formatIndianDate(lic.issueDate)}
+              </dd>
+            </div>
+            <div className="px-3.5 py-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {t.validUpto}
+              </dt>
+              <dd className="tabular-nums mt-0.5 font-semibold text-[#081d48]">
+                {formatIndianDate(lic.expiryDate)}
+              </dd>
+            </div>
+          </dl>
+        </div>
 
-          <div>
-            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              {t.validUpto}
-            </dt>
-            <dd className="mt-1 font-semibold text-[#081d48]">
-              {formatIndianDate(lic.expiryDate)}
-            </dd>
-          </div>
-        </dl>
-
-        <LicenseValidityMeter
-          formType={lic.formType}
-          issueDate={lic.issueDate}
-          expiryDate={lic.expiryDate}
-          status={validity}
-        />
+        <div className="mt-auto pt-1">
+          <LicenseValidityMeter
+            formType={lic.formType}
+            issueDate={lic.issueDate}
+            expiryDate={lic.expiryDate}
+            status={validity}
+          />
+        </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
-        <span className="min-w-0 flex-1 leading-relaxed text-[#506080]">
+      {/* Footer: Issuing Authority + Document Preview */}
+      <div className="relative mt-4 flex flex-col gap-3 border-t border-slate-100 pt-3.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <span
+          title={lic.issuingAuthority}
+          className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-relaxed text-[#506080]"
+        >
           {t.issuedBy}:{" "}
-          <span className="font-medium text-[#081d48]">
+          <span className="font-semibold text-[#081d48]">
             {lic.issuingAuthority}
           </span>
         </span>
@@ -169,7 +235,7 @@ export function LicenseCard({
           <button
             type="button"
             onClick={() => onPreview(lic)}
-            className="no-print inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95 sm:w-auto sm:py-1.5"
+            className={`no-print btn-press inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-full ${theme.button} px-4 py-2 text-xs font-semibold text-white shadow-xs transition sm:w-auto sm:py-1.5`}
           >
             <Eye className="h-3.5 w-3.5" />
             {t.viewCopy}
@@ -201,14 +267,16 @@ export function PharmacistCard({
   const isCopied = copiedKey === `ph-${ph.id}`;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] border-t-emerald-600 bg-white p-4 shadow-[0_4px_14px_rgba(8,29,72,0.05)] transition hover:border-slate-300 hover:shadow-md sm:p-5">
-      <div className="flex items-start gap-4">
-        <div className="relative h-24 w-20 shrink-0">
-          <div className="h-full w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-xs">
+    <div className="flex h-full flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] border-t-emerald-600 bg-white p-4 shadow-[0_4px_16px_rgba(8,29,72,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_10px_28px_rgba(8,29,72,0.09)] sm:p-5">
+      <div className="flex items-start gap-4 sm:gap-5">
+        <div className="relative h-28 w-24 shrink-0 sm:h-32 sm:w-[110px]">
+          <div className="h-full w-full overflow-hidden rounded-2xl border-2 border-white bg-slate-50 shadow-sm ring-1 ring-emerald-200/90">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={ph.photoUrl || "/images/pharmacist-1.svg"}
               alt={ph.fullName}
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover object-top"
             />
           </div>
@@ -220,89 +288,108 @@ export function PharmacistCard({
           )}
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-[#081d48] sm:text-base">
+            <h3 className="text-base font-extrabold text-[#081d48] sm:text-lg">
               {ph.fullName}
             </h3>
             {ph.isOnDuty && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
                 {t.onDutyNow}
               </span>
             )}
           </div>
 
-          <p className="mt-1 text-xs font-medium text-[#506080]">
+          <p className="mt-1.5 text-xs font-semibold text-[#506080] sm:text-[13px]">
             {ph.qualification}
           </p>
 
           {ph.isPrimary && (
-            <span className="mt-2 inline-flex items-center rounded-full bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#104edf]">
+            <span className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-blue-200/70 bg-[#eef4ff] px-2.5 py-0.5 text-[11px] font-semibold text-[#104edf]">
+              <ShieldCheck className="h-3 w-3" />
               {t.primaryInCharge}
             </span>
           )}
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200/70 bg-[#f8faff] p-3 text-xs sm:grid-cols-3">
-        <div className="col-span-2 sm:col-span-1">
-          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            {t.uppcReg}
-          </dt>
-          <dd className="mt-0.5 flex items-center gap-1">
-            <span className="font-mono font-bold text-[#081d48]">
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-[#f8faff]">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+          <div className="min-w-0">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {t.uppcReg}
+            </div>
+            <div className="mt-0.5 truncate font-mono text-[13px] font-extrabold tracking-wide text-[#081d48]">
               {ph.uppcRegNumber}
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onCopy(
-                  `ph-${ph.id}`,
-                  ph.uppcRegNumber,
-                  "UPPC Registration No."
-                )
-              }
-              className="no-print rounded p-0.5 text-slate-400 hover:bg-white hover:text-[#104edf]"
-              title={t.copy}
-            >
-              {isCopied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-            </button>
-          </dd>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              onCopy(`ph-${ph.id}`, ph.uppcRegNumber, "UPPC Registration No.")
+            }
+            className="no-print inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200/90 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#506080] shadow-2xs transition hover:border-[#104edf]/40 hover:text-[#104edf]"
+            title={t.copy}
+          >
+            {isCopied ? (
+              <>
+                <Check className="h-3 w-3 text-emerald-600" />
+                <span className="text-emerald-700">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                <span>{t.copy}</span>
+              </>
+            )}
+          </button>
         </div>
 
-        <div>
-          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            {t.validTill}
-          </dt>
-          <dd className="mt-0.5 font-semibold text-[#081d48]">
-            {formatIndianDate(ph.regValidUpto)}
-          </dd>
-        </div>
+        <dl className="grid grid-cols-2 divide-x divide-slate-200/70 border-t border-slate-200/70 bg-white/60 text-xs">
+          <div className="px-3.5 py-2">
+            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {t.validTill}
+            </dt>
+            <dd className="tabular-nums mt-0.5 font-semibold text-[#081d48]">
+              {formatIndianDate(ph.regValidUpto)}
+            </dd>
+          </div>
 
-        <div>
-          <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            {t.dutyShift}
-          </dt>
-          <dd className="mt-0.5 font-medium text-[#506080]">{ph.dutyShift}</dd>
-        </div>
-      </dl>
+          <div className="px-3.5 py-2">
+            <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {t.dutyShift}
+            </dt>
+            <dd className="mt-0.5 font-medium text-[#506080]">
+              {ph.dutyShift}
+            </dd>
+          </div>
+        </dl>
+      </div>
 
-      <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-[#506080]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-[#506080]">
         <span>UP Pharmacy Council</span>
-        <a
-          href="https://uppc.in"
-          target="_blank"
-          rel="noreferrer"
-          className="no-print inline-flex items-center gap-1 font-semibold text-[#104edf] hover:underline"
-        >
-          {t.verifyUppc}
-          <ExternalLink className="h-3 w-3" />
-        </a>
+        <div className="flex items-center gap-3">
+          {ph.phone && (
+            <a
+              href={`tel:${ph.phone.replace(/\s+/g, "")}`}
+              className="no-print inline-flex items-center gap-1 font-semibold text-[#506080] hover:text-[#081d48]"
+            >
+              <Phone className="h-3 w-3" />
+              {ph.phone}
+            </a>
+          )}
+          <a
+            href="https://uppc.in"
+            target="_blank"
+            rel="noreferrer"
+            className="no-print inline-flex items-center gap-1 font-semibold text-[#104edf] hover:underline"
+          >
+            {t.verifyUppc}
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
       </div>
     </div>
   );

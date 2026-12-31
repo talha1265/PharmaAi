@@ -7,9 +7,10 @@ import {
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
 import { jsonError, requireAdminApi } from "@/lib/api-helpers";
+import { NO_STORE_HEADERS } from "@/lib/request-security";
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi(req);
   if (!auth.ok) return auth.response;
 
   let body: { name?: string; email?: string };
@@ -23,7 +24,7 @@ export async function PATCH(req: NextRequest) {
   const email =
     typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
-  if (!name || !email || !email.includes("@")) {
+  if (!name || !email || !email.includes("@") || email.length > 160) {
     return jsonError("Valid admin name and email address are required.", 400);
   }
 
@@ -55,29 +56,36 @@ export async function PATCH(req: NextRequest) {
     return jsonError("Admin user not found.", 404);
   }
 
-  const newToken = await createSessionToken({
-    userId: updated.id,
-    email: updated.email,
-    name: updated.name,
-    role: updated.role,
-  });
-
-  const res = NextResponse.json({
-    ok: true,
-    admin: {
+  const newToken = await createSessionToken(
+    {
       userId: updated.id,
-      name: updated.name,
       email: updated.email,
+      name: updated.name,
       role: updated.role,
+      sv: auth.session.sv,
     },
-  });
+    "12h"
+  );
+
+  const res = NextResponse.json(
+    {
+      ok: true,
+      admin: {
+        userId: updated.id,
+        name: updated.name,
+        email: updated.email,
+        role: updated.role,
+      },
+    },
+    { headers: NO_STORE_HEADERS }
+  );
 
   res.cookies.set(SESSION_COOKIE_NAME, newToken, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: 60 * 60 * 12,
   });
 
   return res;
