@@ -29,10 +29,10 @@ interface StoreLocationMapSectionProps {
 }
 
 const DEFAULT_LUCKNOW_COORDS = { lat: 26.8516, lng: 80.9459 };
-const DEFAULT_KANPUR_COORDS = { lat: 26.4631, lng: 80.3319 };
-const DEFAULT_INDIA_COORDS = { lat: 26.4631, lng: 80.3319 };
+const DEFAULT_KANPUR_COORDS = { lat: 26.467042, lng: 80.333844 };
+const DEFAULT_INDIA_COORDS = { lat: 26.467042, lng: 80.333844 };
 const TILE_OFFSETS_X = [-2, -1, 0, 1, 2];
-const TILE_OFFSETS_Y = [-1, 0, 1];
+const TILE_OFFSETS_Y = [-2, -1, 0, 1, 2];
 
 function cleanStreetQuery(store: Store): string {
   const cleanStreet = store.addressLine1
@@ -70,7 +70,7 @@ export function StoreLocationMapSection({
   }, [store.mapDirectionsUrl, store.city]);
 
   const [coords, setCoords] = useState(initialCoords);
-  const [zoom, setZoom] = useState(16);
+  const [zoom, setZoom] = useState(17);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [isNearViewport, setIsNearViewport] = useState(false);
@@ -226,7 +226,7 @@ export function StoreLocationMapSection({
         <a
           href={mapsUrl}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="no-print inline-flex w-fit items-center gap-1.5 rounded-full bg-[#104edf] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-95"
         >
           <Navigation className="h-3.5 w-3.5" />
@@ -267,7 +267,7 @@ export function StoreLocationMapSection({
                   type="button"
                   onClick={handleCopyAddress}
                   className="no-print shrink-0 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-[#104edf] hover:text-[#104edf]"
-                  title="Copy address"
+                  title="Copy full address"
                 >
                   {copiedAddr ? (
                     <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -278,35 +278,31 @@ export function StoreLocationMapSection({
               </div>
             </div>
 
-            <div className="space-y-2.5 text-xs text-[#506080]">
+            <div className="space-y-2.5 text-xs text-[#081d48]">
               <div className="flex items-center gap-2.5">
                 <Clock className="h-4 w-4 shrink-0 text-[#104edf]" />
-                <span className="font-semibold text-[#081d48]">
-                  {store.openingHours}
-                </span>
+                <span className="font-medium">{store.openingHours}</span>
               </div>
-              <div className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 shrink-0 text-[#104edf]" />
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <a
                   href={`tel:${store.phone.replace(/\s+/g, "")}`}
-                  className="font-semibold text-[#081d48] hover:text-[#104edf]"
+                  className="inline-flex items-center gap-2 font-semibold transition hover:text-[#104edf]"
                 >
+                  <Phone className="h-4 w-4 shrink-0 text-[#104edf]" />
                   {store.phone}
                 </a>
-              </div>
-              {store.whatsappNumber && store.whatsappNumber.trim() && (
-                <div className="flex items-center gap-2.5">
-                  <MessageCircle className="h-4 w-4 shrink-0 text-emerald-600" />
+                {store.whatsappNumber?.trim() && (
                   <a
                     href={`https://wa.me/${buildWhatsAppNumber(store.whatsappNumber)}`}
                     target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-[#081d48] hover:text-emerald-700"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 transition hover:text-emerald-800"
                   >
-                    WhatsApp: {store.whatsappNumber.trim()}
+                    <MessageCircle className="h-4 w-4 shrink-0" />
+                    WhatsApp Counter
                   </a>
-                </div>
-              )}
+                )}
+              </div>
               {store.email && (
                 <div className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 shrink-0 text-[#104edf]" />
@@ -327,7 +323,7 @@ export function StoreLocationMapSection({
             <a
               href={mapsUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-[#081d48] transition hover:border-[#104edf] hover:text-[#104edf]"
             >
               Open Maps
@@ -336,14 +332,14 @@ export function StoreLocationMapSection({
           </div>
         </div>
 
-        {/* Right Full-Bleed Interactive Map Viewport (Zero Iframe Clipping) */}
+        {/* Right Full-Bleed Interactive Map Viewport (Zero Iframe Corner Clipping) */}
         <div ref={viewportRef} className="bg-[#f8faff] p-3.5 sm:p-5 lg:col-span-7">
           <div
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            className={`relative h-[300px] w-full touch-none select-none overflow-hidden rounded-2xl border border-slate-200/90 bg-[#e8effa] shadow-inner sm:h-[360px] ${
+            className={`relative h-[320px] w-full touch-none select-none overflow-hidden rounded-2xl border border-slate-200/90 bg-[#e8effa] shadow-inner sm:h-[380px] ${
               isDragging ? "cursor-grabbing" : "cursor-grab"
             }`}
           >
@@ -367,7 +363,7 @@ export function StoreLocationMapSection({
               </g>
             </svg>
 
-            {/* Full-Bleed OpenStreetMap Slippy Tile Grid (lazy-mounted near viewport) */}
+            {/* Full-Bleed OpenStreetMap Slippy Tile Grid */}
             {isNearViewport && (
               <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
                 {TILE_OFFSETS_Y.map((dy) =>
@@ -423,7 +419,7 @@ export function StoreLocationMapSection({
               }}
             >
               <div className="flex flex-col items-center">
-                <span className="mb-1.5 max-w-[200px] truncate rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#081d48] shadow-md">
+                <span className="mb-1.5 max-w-[220px] truncate rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-[#081d48] shadow-md">
                   {store.storeName}
                 </span>
                 <div className="relative flex items-center justify-center">
@@ -468,12 +464,15 @@ export function StoreLocationMapSection({
               <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#081d48] shadow-md">
                 <span className="h-2 w-2 rounded-full bg-[#104edf]" />
                 <span>
+                  {store.addressLine1.toLowerCase().includes("chaman ganj")
+                    ? "Chaman Ganj, "
+                    : ""}
                   {store.city} · PIN {store.pincode}
                 </span>
                 <a
                   href="https://www.openstreetmap.org/copyright"
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="text-[9px] font-normal text-slate-400 hover:underline"
                 >
                   © OSM
@@ -483,7 +482,7 @@ export function StoreLocationMapSection({
               <a
                 href={mapsUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-[#081d48] px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-md transition hover:bg-[#104edf]"
               >
                 Open Full Map

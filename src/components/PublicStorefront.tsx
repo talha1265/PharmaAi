@@ -86,27 +86,39 @@ interface PublicStorefrontProps {
 const CLINICAL_GUARANTEES = [
   {
     title: "100% Genuine Sourcing",
+    tag: "Batch & GST Verified",
     desc: "Procured exclusively from authorized pharmaceutical distributors with verifiable batch and GST invoices.",
     image: "/images/guarantees/genuine-sourcing.jpg",
     icon: BadgeCheck,
+    topAccent: "border-t-[#104edf]",
+    badgeBg: "bg-[#104edf]",
   },
   {
     title: "2°C–8°C Cold-Chain",
+    tag: "Monitored Cooling",
     desc: "Temperature-sensitive insulins and vaccines stored in calibrated medical refrigerators.",
     image: "/images/guarantees/cold-chain.jpg",
     icon: ThermometerSnowflake,
+    topAccent: "border-t-[#0284c7]",
+    badgeBg: "bg-[#0284c7]",
   },
   {
     title: "Pharmacist-Supervised",
+    tag: "Section 42 Care",
     desc: "All Schedule H, H1 & X prescriptions verified and dispensed under an active UPPC pharmacist.",
     image: "/images/guarantees/pharmacist-care.jpg",
     icon: UserCheck,
+    topAccent: "border-t-[#059669]",
+    badgeBg: "bg-[#059669]",
   },
   {
     title: "Transparent Registry",
+    tag: "Open Weekly Audit",
     desc: "Weekly stock updates, license scans, and registration numbers openly verifiable without login.",
     image: "/images/guarantees/transparent-registry.jpg",
     icon: FileCheck2,
+    topAccent: "border-t-[#4f46e5]",
+    badgeBg: "bg-[#4f46e5]",
   },
 ];
 
@@ -300,14 +312,14 @@ export function PublicStorefront({
       </div>
 
       {/* Centered Bold Editorial Hero Intro + Live Stock Search */}
-      <section className="relative overflow-hidden bg-white px-4 pb-12 pt-8 text-center sm:px-6 sm:pb-16 sm:pt-12">
+      <section className="hero-clinical-texture relative overflow-hidden border-b border-slate-200/60 px-4 pb-12 pt-8 text-center sm:px-6 sm:pb-16 sm:pt-12">
         <div
           aria-hidden="true"
-          className="animate-float-soft pointer-events-none absolute left-1/2 top-6 h-60 w-60 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(16,78,223,0.08)_0%,transparent_70%)] sm:h-80 sm:w-80"
+          className="hero-grid-pattern pointer-events-none absolute inset-0"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60 [background-image:radial-gradient(#104edf22_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+          className="animate-float-soft pointer-events-none absolute left-1/2 top-4 h-64 w-64 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(16,78,223,0.1)_0%,transparent_70%)] sm:h-88 sm:w-88"
         />
         <div className="relative mx-auto max-w-4xl">
           <div className="animate-enter inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-[#eef4ff] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#104edf]">
@@ -581,8 +593,22 @@ export function PublicStorefront({
             </HorizontalScrollRow>
           </section>
 
-          {/* 3. Clinical & Regulatory Guarantees (Horizontal Scroll Cards) */}
+          {/* 3. Clinical & Regulatory Guarantees (High-Contrast Framed Horizontal Scroll Cards) */}
           <section className="animate-enter-3 space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2 px-0.5">
+              <div>
+                <span className="inline-block text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#104edf]">
+                  Pharmacy Quality Standards
+                </span>
+                <h2 className="mt-0.5 text-lg font-extrabold text-[#081d48]">
+                  Genuine Medicines &amp; Clinical Handling
+                </h2>
+              </div>
+              <p className="text-xs text-[#506080]">
+                Verified sourcing, cold-chain storage &amp; UPPC dispensing
+              </p>
+            </div>
+
             <HorizontalScrollRow
               ariaLabel="Clinical and regulatory guarantees"
               fadeFrom="surface"
@@ -593,25 +619,36 @@ export function PublicStorefront({
                 return (
                   <div
                     key={g.title}
-                    className="group w-[min(78vw,285px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(8,29,72,0.04)] transition hover:-translate-y-0.5 hover:border-[#104edf]/40 hover:shadow-md sm:w-[270px] lg:w-auto lg:flex-1"
+                    className={`group w-[min(78vw,285px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200/90 border-t-[3px] ${g.topAccent} bg-white shadow-[0_6px_20px_rgba(8,29,72,0.06)] transition duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_14px_32px_rgba(8,29,72,0.12)] sm:w-[270px] lg:w-auto lg:flex-1`}
                   >
-                    <div className="relative h-36 w-full overflow-hidden bg-[#eef4ff]">
+                    <div className="relative h-44 w-full overflow-hidden border-b border-slate-200/80 bg-[#081d48]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={g.image}
                         alt={g.title}
                         loading="lazy"
                         decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full object-cover contrast-[1.06] saturate-[1.08] transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute bottom-2.5 left-3 flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/95 text-[#104edf] shadow-sm">
-                        <Icon className="h-4 w-4" />
-                      </span>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081d48]/75 via-transparent to-transparent"
+                      />
+                      <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${g.badgeBg} text-white shadow-md ring-2 ring-white/90`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        <span className="rounded-full border border-white/25 bg-[#081d48]/70 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white backdrop-blur-xs">
+                          {g.tag}
+                        </span>
+                      </div>
                     </div>
                     <div className="p-4 sm:p-5">
-                      <h2 className="text-sm font-bold text-[#081d48]">
+                      <h3 className="text-sm font-extrabold text-[#081d48]">
                         {g.title}
-                      </h2>
+                      </h3>
                       <p className="mt-1 text-xs leading-relaxed text-[#506080]">
                         {g.desc}
                       </p>

@@ -198,6 +198,21 @@ h3 {
   background-color: #94a3b8;
 }
 
+.hero-clinical-texture {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 50% 18%, rgba(16, 78, 223, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 55% 45% at 85% 82%, rgba(16, 185, 129, 0.055) 0%, transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #f9fbff 62%, #f4f7fe 100%);
+}
+
+.hero-grid-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M36 0H0v36' fill='none' stroke='%23104edf' stroke-opacity='0.065' stroke-width='1'/%3E%3Cpath d='M18 15v6M15 18h6' fill='none' stroke='%23104edf' stroke-opacity='0.12' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size: 36px 36px;
+  -webkit-mask-image: radial-gradient(ellipse 88% 78% at 50% 44%, rgba(0, 0, 0, 0.95) 30%, transparent 88%);
+  mask-image: radial-gradient(ellipse 88% 78% at 50% 44%, rgba(0, 0, 0, 0.95) 30%, transparent 88%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-enter,
   .animate-enter-1,

@@ -28,7 +28,7 @@ export const DEFAULT_STORE = {
     "Licensed UP FSDA retail pharmacy (Site Id: UP0115386 · Form 20 & Form 21) in Chaman Ganj, Kanpur Nagar, supervised by Registered Pharmacist Mohd Faizan (UPPC Reg: REG/180524/0112565, D.Pharma).",
   whatsappNumber: "+91 93050 43140",
   mapDirectionsUrl:
-    "https://www.google.com/maps/search/?api=1&query=26.4631,80.3319",
+    "https://www.google.com/maps/search/?api=1&query=26.467042,80.333844",
   emergencyNotice: "",
 };
 
